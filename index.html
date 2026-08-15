@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9f4ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fun Machines">
+  <meta name="application-name" content="Fun Machines">
+  <meta name="fun-machines-version" content="0.1.0-rc1">
+  <title>Fun Machines</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<section id="mainScreen" class="screen active">
+  <div class="topbar"><h1 class="title">Fun Machines</h1></div>
+  <div class="card-grid">
+    <div class="card-panel">
+      <div class="card-title">Elevator</div>
+      <div id="mainElevatorTap" class="elevator-preview" onclick="enterElevatorFromLobby()">
+        <div class="elevator-stage">
+          <div id="mainElevatorArt" class="elevator-shell"></div>
+          <div id="mainPreview" class="preview-door-frame"><div class="preview-door left"></div><div class="preview-door right"></div></div>
+          <div class="call-box"><button aria-label="Call elevator up" onclick="event.stopPropagation(); hallCallFromMain('up')"></button><button aria-label="Call elevator down" onclick="event.stopPropagation(); hallCallFromMain('down')"></button></div>
+        </div>
+      </div>
+    </div>
+    <button class="card-btn" onclick="openMachine('cola')">
+      <div class="card-title">Coke Machine</div>
+      <div class="card-asset"><img class="thumb" src="assets/coke_machine.png" alt="Coke machine"></div>
+    </button>
+    <button class="card-btn" onclick="openPepsiMachine()">
+      <div class="card-title">Pepsi Machine</div>
+      <div class="card-asset"><img class="thumb" src="assets/pepsi_machine.png" alt="Pepsi machine"></div>
+    </button>
+  </div>
+</section>
+
+<section id="elevatorScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" onclick="showScreen('mainScreen')">←</button><h1 class="title">Elevator</h1><div style="width:54px"></div></div>
+  <div class="two-col">
+    <div class="panel"><div class="elevator-box"><div id="floorDisplay" class="elevator-display">L</div><div id="doorFrame" class="door-frame"><div class="cabin-sign">WELCOME!</div><div class="door left"></div><div class="door right"></div></div></div></div>
+    <div class="panel" style="overflow:auto"><div class="card-title" style="text-align:left">Floor Buttons</div><div id="floorButtons" class="floor-grid"></div><div style="height:14px"></div><div class="card-title" style="text-align:left">Door Buttons</div><div class="floor-grid"><button class="panel-btn" onclick="manualOpenDoors()">◀ ▶</button><button class="panel-btn" onclick="manualCloseDoors()">▶ ◀</button></div></div>
+  </div>
+</section>
+
+<section id="machineScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" onclick="showScreen('mainScreen')">←</button><div style="flex:1"></div><div style="width:54px"></div></div>
+  <div class="machine-proto">
+    <div class="machine-wrap">
+      <div id="machineFace" class="machine-face" onclick="onMachineFaceClick()" ondragover="onMachineFaceOver(event)" ondragleave="onMachineFaceLeave(event)" ondrop="onMachineFaceDrop(event)">
+        <img src="assets/coke_machine.png" alt="Coke vending machine">
+        <div id="coordGrid" class="coord-grid"></div>
+      </div>
+      <div class="coke-note">Drag money onto the machine. Then tap the machine to bring up the keypad.</div>
+    </div>
+    <div class="money-rail">
+      <div class="credit-box">$<span id="creditValue">0.00</span></div>
+      <div class="helper-box">Drag the coin or dollar icons anywhere onto the front of the machine. Any amount greater than $0.00 allows a purchase.</div>
+      <div id="moneyBank"></div>
+    </div>
+  </div>
+</section>
+
+<section id="pepsiScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" onclick="showScreen('mainScreen')">←</button><div style="flex:1"></div><div style="width:54px"></div></div>
+  <div class="machine-proto">
+    <div class="machine-wrap">
+      <div id="pepsiFace" class="machine-face" ondragover="onPepsiFaceOver(event)" ondragleave="onPepsiFaceLeave(event)" ondrop="onPepsiFaceDrop(event)">
+        <img src="assets/pepsi_machine.png" alt="Pepsi vending machine">
+        <div id="pepsiHotspots" class="pepsi-hotspots"></div>
+      </div>
+      <div id="pepsiNote" class="coke-note">Drag money onto the machine. Then tap a drink directly on the machine image.</div>
+    </div>
+    <div class="money-rail">
+      <div class="credit-box">$<span id="pepsiCreditValue">0.00</span></div>
+      <div class="helper-box">Tap a drink window directly on the machine after you add money.</div>
+      <div id="pepsiMoneyBank"></div>
+    </div>
+  </div>
+</section>
+
+<div id="keypadModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head"><h2 class="modal-title">Select a Drink</h2><button class="close-btn" onclick="closeKeypad()">✕</button></div>
+    <div class="modal-grid">
+      <div class="selection-list">
+        <h3>Codes</h3>
+        <ul class="mapping-grid">
+          <li class="mapping-card"><img src="assets/A1.png" alt="Coke"><span class="code">A1-A3</span><span>Coke</span></li>
+          <li class="mapping-card"><img src="assets/A4.png" alt="Coke Zero"><span class="code">A4-A6</span><span>Coke Zero</span></li>
+          <li class="mapping-card"><img src="assets/B1.png" alt="Diet Coke"><span class="code">B1-B3</span><span>Diet Coke</span></li>
+          <li class="mapping-card"><img src="assets/B4.png" alt="Sprite"><span class="code">B4-B6</span><span>Sprite</span></li>
+          <li class="mapping-card"><img src="assets/C1.png" alt="Mellow Yellow"><span class="code">C1-C3</span><span>Mellow Yellow</span></li>
+          <li class="mapping-card"><img src="assets/C4.png" alt="Dasani"><span class="code">C4-C6</span><span>Dasani</span></li>
+        </ul>
+      </div>
+      <div class="keypad-panel">
+        <h3>Keypad</h3>
+        <div class="credit-line">Credit: $<span id="modalCredit">0.00</span></div>
+        <div id="keypadDisplay" class="keypad-display">--</div>
+        <div class="keypad-grid keypad-grid-v11">
+          <button onclick="pressKey('A')">A</button>
+          <button onclick="pressKey('B')">B</button>
+          <button onclick="pressKey('C')">C</button>
+          <button onclick="pressKey('1')">1</button>
+          <button onclick="pressKey('2')">2</button>
+          <button onclick="pressKey('3')">3</button>
+          <button onclick="pressKey('4')">4</button>
+          <button onclick="pressKey('5')">5</button>
+          <button onclick="pressKey('6')">6</button>
+          <button onclick="pressKey('CLR')">CLR</button>
+          <button onclick="pressKey('OK')">OK</button>
+        </div>
+        <div id="popupNote" class="popup-note"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="bottlePopup" class="bottle-popup-backdrop">
+  <div class="bottle-popup">
+    <h3 id="bottlePopupTitle">Enjoy!</h3>
+    <div id="dispensedItem" class="dispensed"></div>
+    <button class="panel-btn" style="min-width:140px" onclick="closeBottlePopup()">Close</button>
+  </div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
