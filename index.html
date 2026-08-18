@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Fun Machines">
   <meta name="application-name" content="Fun Machines">
-  <meta name="fun-machines-version" content="unreleased-keypad-1">
+  <meta name="fun-machines-version" content="0.3.0">
   <title>Fun Machines</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=unreleased-keypad-1">
+  <link rel="stylesheet" href="./styles.css?v=0.3.0">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -54,6 +54,15 @@
             <span>7</span><span>8</span><span>9</span>
             <span class="mini-clear">CLR</span><span>0</span><span class="mini-ok">OK</span>
           </div>
+        </div>
+      </div>
+    </button>
+    <button class="card-btn" onclick="openBigWheel()">
+      <div class="card-title">Price Is Right Wheel</div>
+      <div class="card-asset big-wheel-card-asset" aria-hidden="true">
+        <div class="big-wheel-card-machine">
+          <div id="bigWheelCardPreview" class="big-wheel-card-wheel"></div>
+          <div class="big-wheel-card-pointer"></div>
         </div>
       </div>
     </button>
@@ -146,6 +155,32 @@
   </div>
 </section>
 
+
+<section id="bigWheelScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" onclick="showScreen('mainScreen')">←</button><h1 class="title">The Big Wheel</h1><div style="width:54px"></div></div>
+  <div class="big-wheel-page">
+    <div class="big-wheel-cabinet">
+      <div class="big-wheel-left-deck">
+        <div class="big-wheel-show-badge" aria-hidden="true"><span>BIG</span><strong>WHEEL</strong></div>
+        <button class="big-wheel-spin-btn" onclick="spinBigWheelButton()">SPIN</button>
+      </div>
+      <div class="big-wheel-machine">
+        <div class="big-wheel-frame">
+          <div id="bigWheelRotor" class="big-wheel-edge-viewport" aria-label="Big Wheel. Drag up or down, or press Spin." role="button" tabindex="0"></div>
+          <div class="big-wheel-pointer" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="big-wheel-controls">
+        <div class="big-wheel-score-housing">
+          <div id="bigWheelDisplay" class="big-wheel-score" aria-live="polite">0.00</div>
+          <div class="big-wheel-score-label">RESULT</div>
+        </div>
+        <div class="big-wheel-control-note">Drag the wheel or press SPIN</div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div id="wheelResultPopup" class="wheel-result-backdrop" onclick="closeWheelResult()">
   <div class="wheel-result-panel" onclick="event.stopPropagation()">
     <div class="wheel-result-preview-wrap">
@@ -200,6 +235,6 @@
     <button class="panel-btn" style="min-width:140px" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=unreleased-keypad-1"></script>
+<script src="./app.js?v=0.3.0"></script>
 </body>
 </html>

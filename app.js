@@ -1,4 +1,4 @@
-const APP_VERSION = 'unreleased-keypad-1';
+const APP_VERSION = '0.3.0';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -48,10 +48,11 @@ const activeOscillators = new Set();
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
+  if(activeId==='bigWheelScreen' && id!=='bigWheelScreen') abortBigWheel();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -573,6 +574,203 @@ function closeWheelResult(){
 
 
 
+
+// Price Is Right-style Big Wheel
+// Clockwise around the wheel from 1.00 at the pointer; 15 sits above it and 5 below it.
+const BIG_WHEEL_VALUES=[100,5,90,25,70,45,10,65,30,85,50,95,55,75,40,20,60,35,80,15];
+const BIG_WHEEL_SLICE=360/BIG_WHEEL_VALUES.length;
+let bigWheelBuilt=false;
+let bigWheelRotation=0;
+let bigWheelDragging=false;
+let bigWheelSpinning=false;
+let bigWheelLastY=0;
+let bigWheelLastTime=0;
+let bigWheelVelocity=0;
+let bigWheelDragDistance=0;
+let bigWheelLastTick=-1;
+let bigWheelLastTickTime=0;
+let bigWheelRunId=0;
+let bigWheelResultTimer=null;
+
+function bigWheelValueClass(value){
+  if(value===100)return 'special-red';
+  if(value===5||value===15)return 'special-green';
+  return '';
+}
+function buildBigWheelPanels(){
+  const rotor=document.getElementById('bigWheelRotor');
+  if(!rotor)return;
+  rotor.innerHTML=BIG_WHEEL_VALUES.map((value,i)=>
+    `<div class="big-wheel-edge-panel ${bigWheelValueClass(value)}" data-index="${i}">${value}</div>`
+  ).join('');
+}
+function renderBigWheelCardPreview(){
+  const card=document.getElementById('bigWheelCardPreview');
+  if(!card)return;
+  const preview=[15,100,5,90,25];
+  const ys=[-72,-35,6,49,82];
+  const sys=[.42,.77,1,.74,.40];
+  const sxs=[.88,.96,1,.96,.88];
+  card.innerHTML=preview.map((value,i)=>
+    `<div class="big-wheel-card-mini-panel ${bigWheelValueClass(value)}" style="--y:${ys[i]}px;--sy:${sys[i]};--sx:${sxs[i]}">${value}</div>`
+  ).join('');
+}
+function ensureBigWheelBuilt(){
+  if(bigWheelBuilt)return;
+  bigWheelBuilt=true;
+  buildBigWheelPanels();
+  renderBigWheelCardPreview();
+  const rotor=document.getElementById('bigWheelRotor');
+  if(rotor){
+    rotor.addEventListener('pointerdown',bigWheelPointerDown,{passive:false});
+    rotor.addEventListener('pointermove',bigWheelPointerMove,{passive:false});
+    rotor.addEventListener('pointerup',bigWheelPointerUp,{passive:false});
+    rotor.addEventListener('pointercancel',bigWheelPointerCancel,{passive:false});
+    rotor.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();spinBigWheelButton();}});
+  }
+  renderBigWheelEdge();
+}
+function openBigWheel(){
+  ensureBigWheelBuilt();
+  const d=document.getElementById('bigWheelDisplay');
+  if(d){d.textContent='0.00';d.classList.remove('hit','jackpot');}
+  showScreen('bigWheelScreen');
+  requestAnimationFrame(renderBigWheelEdge);
+}
+function abortBigWheel(){
+  bigWheelRunId++;
+  bigWheelDragging=false;
+  bigWheelSpinning=false;
+  document.getElementById('bigWheelRotor')?.classList.remove('dragging');
+  clearTimeout(bigWheelResultTimer);
+}
+function bigWheelNormalizeAngle(deg){return mod(deg+180,360)-180;}
+function renderBigWheelEdge(){
+  const rotor=document.getElementById('bigWheelRotor');
+  if(!rotor)return;
+  const height=Math.max(360,rotor.clientHeight||560);
+  const radius=height*.445;
+  const panels=rotor.querySelectorAll('.big-wheel-edge-panel');
+  panels.forEach((panel,i)=>{
+    const rel=bigWheelNormalizeAngle(i*BIG_WHEEL_SLICE+bigWheelRotation);
+    const abs=Math.abs(rel);
+    if(abs>92){panel.style.display='none';return;}
+    panel.style.display='grid';
+    const rad=rel*Math.PI/180;
+    const depth=Math.max(0,Math.cos(rad));
+    const y=Math.sin(rad)*radius;
+    const sy=.18+.82*Math.pow(depth,.72);
+    const sx=.83+.17*Math.pow(depth,.58);
+    const op=.35+.65*Math.pow(depth,.65);
+    panel.style.setProperty('--y',`${y.toFixed(2)}px`);
+    panel.style.setProperty('--sy',sy.toFixed(4));
+    panel.style.setProperty('--sx',sx.toFixed(4));
+    panel.style.setProperty('--op',op.toFixed(4));
+    panel.style.setProperty('--z',String(20+Math.round(depth*100)));
+  });
+}
+function applyBigWheelRotation(){renderBigWheelEdge();}
+function bigWheelWinnerIndex(rotation=bigWheelRotation){
+  return Math.floor(mod(-rotation+BIG_WHEEL_SLICE/2,360)/BIG_WHEEL_SLICE)%BIG_WHEEL_VALUES.length;
+}
+function bigWheelTick(){
+  const idx=bigWheelWinnerIndex(),now=performance.now();
+  if(idx!==bigWheelLastTick && now-bigWheelLastTickTime>30){
+    bigWheelLastTick=idx;bigWheelLastTickTime=now;
+    tone(980,.025,'square',.027);
+  }
+}
+function bigWheelPointerDown(ev){
+  if(bigWheelSpinning)return;
+  ev.preventDefault();
+  clearTimeout(bigWheelResultTimer);
+  document.getElementById('bigWheelDisplay')?.classList.remove('hit','jackpot');
+  bigWheelDragging=true;bigWheelVelocity=0;bigWheelDragDistance=0;
+  bigWheelLastY=ev.clientY;bigWheelLastTime=performance.now();bigWheelLastTick=bigWheelWinnerIndex();
+  ev.currentTarget.classList.add('dragging');
+  ev.currentTarget.setPointerCapture?.(ev.pointerId);
+}
+function bigWheelPointerMove(ev){
+  if(!bigWheelDragging)return;
+  ev.preventDefault();
+  const now=performance.now(),dy=ev.clientY-bigWheelLastY,dt=Math.max(8,now-bigWheelLastTime);
+  const d=dy*.26;
+  bigWheelRotation+=d;bigWheelDragDistance+=Math.abs(dy);
+  bigWheelVelocity=bigWheelVelocity*.56+(d/dt)*.44;
+  bigWheelLastY=ev.clientY;bigWheelLastTime=now;
+  applyBigWheelRotation();bigWheelTick();
+}
+function bigWheelPointerUp(ev){
+  if(!bigWheelDragging)return;
+  ev.preventDefault();
+  bigWheelDragging=false;ev.currentTarget.classList.remove('dragging');
+  if(bigWheelDragDistance<12){spinBigWheelButton();return;}
+  let v=bigWheelVelocity;
+  if(Math.abs(v)<.5)v=(v<0?-1:1)*.5;
+  v=Math.max(-2.25,Math.min(2.25,v*1.65));
+  spinBigWheel(v);
+}
+function bigWheelPointerCancel(){bigWheelDragging=false;document.getElementById('bigWheelRotor')?.classList.remove('dragging');}
+function spinBigWheelButton(){
+  ensureBigWheelBuilt();
+  if(bigWheelSpinning)return;
+  // Positive velocity makes the visible number panels travel downward.
+  spinBigWheel(1.45+Math.random()*.72);
+}
+function spinBigWheel(initialVelocity){
+  if(bigWheelSpinning)return;
+  bigWheelSpinning=true;
+  const run=++bigWheelRunId;
+  const display=document.getElementById('bigWheelDisplay');
+  display?.classList.remove('hit','jackpot');
+  let v=initialVelocity,last=performance.now();
+  function frame(now){
+    if(run!==bigWheelRunId)return;
+    const dt=Math.min(34,now-last);last=now;
+    bigWheelRotation+=v*dt;
+    v*=Math.pow(.9863,dt/16.667);
+    applyBigWheelRotation();bigWheelTick();
+    if(Math.abs(v)>.045){requestAnimationFrame(frame);return;}
+    settleBigWheel(run);
+  }
+  requestAnimationFrame(frame);
+}
+function settleBigWheel(run){
+  if(run!==bigWheelRunId)return;
+  const idx=bigWheelWinnerIndex();
+  const current=mod(bigWheelRotation,360);
+  const desired=mod(-idx*BIG_WHEEL_SLICE,360);
+  let delta=mod(desired-current+180,360)-180;
+  const start=bigWheelRotation,target=start+delta,duration=330,t0=performance.now();
+  function snap(now){
+    if(run!==bigWheelRunId)return;
+    const t=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-t,3);
+    bigWheelRotation=start+(target-start)*ease;applyBigWheelRotation();bigWheelTick();
+    if(t<1){requestAnimationFrame(snap);return;}
+    bigWheelRotation=target;applyBigWheelRotation();bigWheelSpinning=false;
+    finishBigWheel(BIG_WHEEL_VALUES[idx]);
+  }
+  requestAnimationFrame(snap);
+}
+function formatBigWheelValue(value){return value===100?'1.00':`0.${String(value).padStart(2,'0')}`;}
+function updateBigWheelDisplay(value,animate=true){
+  const d=document.getElementById('bigWheelDisplay');if(!d)return;
+  d.textContent=formatBigWheelValue(value);
+  d.classList.remove('hit','jackpot');
+  if(animate){void d.offsetWidth;d.classList.add('hit');if(value===100)d.classList.add('jackpot');}
+}
+function finishBigWheel(value){
+  updateBigWheelDisplay(value,true);
+  if(value===100){
+    tone(880,.15,'sine',.08);tone(1175,.18,'sine',.08,.14);tone(1568,.28,'sine',.08,.30);
+    setTimeout(()=>speak('One dollar!'),420);
+  }else{
+    ding();setTimeout(()=>speak(`${value} cents`),360);
+  }
+  clearTimeout(bigWheelResultTimer);
+  bigWheelResultTimer=setTimeout(()=>document.getElementById('bigWheelDisplay')?.classList.remove('hit','jackpot'),2100);
+}
+
 // Security alarm keypad
 let alarmDigits='';
 let alarmAcceptTimer=null;
@@ -640,6 +838,7 @@ document.addEventListener('keydown',(ev)=>{
 });
 
 initThumbs();renderCoordLabels();buildFloorButtons();updateKeypadDisplay();setCredit(0);
+renderBigWheelCardPreview();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {

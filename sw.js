@@ -1,10 +1,10 @@
-const CACHE_NAME = 'fun-machines-unreleased-keypad-1';
+const CACHE_NAME = 'fun-machines-0.3.0';
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=unreleased-keypad-1",
-  "./app.js?v=unreleased-keypad-1",
+  "./styles.css?v=0.3.0",
+  "./app.js?v=0.3.0",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",

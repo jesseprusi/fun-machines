@@ -1,17 +1,25 @@
-# Fun Machines — Unreleased
+# Fun Machines 0.3.0
 
-Development build after the official `v0.2.0` release.
+Fun Machines is a kid-friendly interactive web app designed primarily for landscape iPad use.
 
-## Changes since 0.2.0
+## What's new in 0.3.0
 
-- Added a Security Keypad page styled like a home alarm panel.
-- Numeric keypad buttons 0–9 append digits to a calculator-style display.
-- CLR clears the display.
-- OK plays a confirmation sound and briefly lights the ARMED indicator.
-- Added subtle keypad sounds and Windows keyboard support.
-- Updated the landscape home-screen layout to accommodate five machines.
-- Added cache-busting URLs for CSS and JavaScript to make iPad updates more reliable.
+- Added a Security Keypad with a calculator-style numeric display, CLR and OK controls, keypad sounds, and keyboard support for desktop testing.
+- Added a Price Is Right-style Big Wheel simulation.
+- The Big Wheel is shown edge-on with vertically moving rectangular value panels that scale with position to simulate the curvature of a physical wheel.
+- Big Wheel supports vertical drag/swipe spinning, momentum, tick sounds, a SPIN button, a digital result display, and spoken results.
+- Main screen now uses a deliberate 3-column × 2-row layout for six activities.
+- Versioned CSS and JavaScript URLs improve update reliability for the iPad/PWA build.
 
-## Release status
+## Included activities
 
-Unreleased development commit. The next official version has not been assigned yet.
+- Elevator
+- Coke Machine
+- Pepsi Machine
+- Wheel of Fortune
+- Security Keypad
+- Big Wheel
+
+## Version
+
+`0.3.0`
