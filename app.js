@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.0';
+const APP_VERSION = 'unreleased-keypad-1';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -48,7 +48,7 @@ const activeOscillators = new Set();
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
@@ -570,6 +570,74 @@ function closeWheelResult(){
   const cutout=document.getElementById('wheelResultCutout');
   if(cutout) cutout.style.transform='none';
 }
+
+
+
+// Security alarm keypad
+let alarmDigits='';
+let alarmAcceptTimer=null;
+function openAlarmPanel(){
+  clearTimeout(alarmAcceptTimer);
+  const display=document.getElementById('alarmDisplay');
+  const armed=document.getElementById('alarmArmedIndicator');
+  display?.classList.remove('accepted');
+  armed?.classList.remove('on');
+  updateAlarmDisplay();
+  showScreen('alarmScreen');
+}
+function updateAlarmDisplay(){
+  const display=document.getElementById('alarmDisplay');
+  if(!display)return;
+  display.textContent=alarmDigits || '0';
+  requestAnimationFrame(()=>{display.scrollLeft=display.scrollWidth;});
+}
+function alarmPress(key){
+  const display=document.getElementById('alarmDisplay');
+  const armed=document.getElementById('alarmArmedIndicator');
+  clearTimeout(alarmAcceptTimer);
+  display?.classList.remove('accepted');
+  armed?.classList.remove('on');
+
+  if(/^\d$/.test(key)){
+    if(alarmDigits.length<24) alarmDigits+=key;
+    tone(920,.065,'sine',.05);
+    updateAlarmDisplay();
+    return;
+  }
+  if(key==='CLR'){
+    alarmDigits='';
+    tone(390,.09,'square',.045);
+    updateAlarmDisplay();
+    return;
+  }
+  if(key==='OK'){
+    if(!alarmDigits){
+      errorSound();
+      return;
+    }
+    tone(880,.11,'sine',.065);
+    tone(1320,.16,'sine',.065,.12);
+    display?.classList.add('accepted');
+    armed?.classList.add('on');
+    alarmAcceptTimer=setTimeout(()=>{
+      display?.classList.remove('accepted');
+      armed?.classList.remove('on');
+    },1100);
+  }
+}
+document.addEventListener('keydown',(ev)=>{
+  if(!document.getElementById('alarmScreen')?.classList.contains('active'))return;
+  if(/^\d$/.test(ev.key)){
+    ev.preventDefault();
+    alarmPress(ev.key);
+  }else if(ev.key==='Enter'){
+    ev.preventDefault();
+    alarmPress('OK');
+  }else if(ev.key==='Backspace'||ev.key==='Delete'){
+    ev.preventDefault();
+    alarmPress('CLR');
+  }
+});
 
 initThumbs();renderCoordLabels();buildFloorButtons();updateKeypadDisplay();setCredit(0);
 

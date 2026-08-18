@@ -1,17 +1,17 @@
-# Fun Machines 0.2.0
+# Fun Machines — Unreleased
 
-Fun Machines is a kid-friendly interactive web app featuring:
+Development build after the official `v0.2.0` release.
 
-- an elevator with floor buttons, call buttons, arrival announcements, and door open/close controls
-- a Coca-Cola vending machine with drag-and-drop money and keypad selection
-- a Pepsi vending machine with direct item selection
-- a Wheel of Fortune style spinning wheel with sounds, spoken results, and wedge popup animations
-- offline/PWA support for iPad home-screen use
+## Changes since 0.2.0
 
-## Release notes
+- Added a Security Keypad page styled like a home alarm panel.
+- Numeric keypad buttons 0–9 append digits to a calculator-style display.
+- CLR clears the display.
+- OK plays a confirmation sound and briefly lights the ARMED indicator.
+- Added subtle keypad sounds and Windows keyboard support.
+- Updated the landscape home-screen layout to accommodate five machines.
+- Added cache-busting URLs for CSS and JavaScript to make iPad updates more reliable.
 
-Version 0.2.0 adds the interactive prize wheel and includes the latest refinements to the elevator and vending machine experiences.
+## Release status
 
-## Version
-
-`0.2.0`
+Unreleased development commit. The next official version has not been assigned yet.

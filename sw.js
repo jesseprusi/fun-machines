@@ -1,10 +1,10 @@
-const CACHE_NAME = 'fun-machines-0.2.0';
+const CACHE_NAME = 'fun-machines-unreleased-keypad-1';
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=unreleased-keypad-1",
+  "./app.js?v=unreleased-keypad-1",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",
@@ -118,6 +118,22 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  const isAppShell = /\/(styles\.css|app\.js|manifest\.webmanifest)$/.test(url.pathname);
+  if (isAppShell) {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }

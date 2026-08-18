@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Fun Machines",
   "short_name": "Fun Machines",
-  "description": "Interactive elevator, vending machines, and Wheel of Fortune style prize wheel.",
+  "description": "Interactive elevator, vending machines, prize wheel, and security keypad.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

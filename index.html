@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Fun Machines">
   <meta name="application-name" content="Fun Machines">
-  <meta name="fun-machines-version" content="0.2.0">
+  <meta name="fun-machines-version" content="unreleased-keypad-1">
   <title>Fun Machines</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=unreleased-keypad-1">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -41,6 +41,20 @@
       <div class="card-title">Wheel of Fortune</div>
       <div class="card-asset">
         <img class="wheel-card-image" src="assets/wheel-photo.png" alt="Wheel of Fortune prize wheel">
+      </div>
+    </button>
+    <button class="card-btn" onclick="openAlarmPanel()">
+      <div class="card-title">Security Keypad</div>
+      <div class="card-asset alarm-card-asset" aria-hidden="true">
+        <div class="alarm-card-preview">
+          <div class="alarm-card-screen">1 2 3 4</div>
+          <div class="alarm-card-keys">
+            <span>1</span><span>2</span><span>3</span>
+            <span>4</span><span>5</span><span>6</span>
+            <span>7</span><span>8</span><span>9</span>
+            <span class="mini-clear">CLR</span><span>0</span><span class="mini-ok">OK</span>
+          </div>
+        </div>
       </div>
     </button>
   </div>
@@ -101,6 +115,37 @@
   </div>
 </section>
 
+<section id="alarmScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" onclick="showScreen('mainScreen')">←</button><h1 class="title">Security Keypad</h1><div style="width:54px"></div></div>
+  <div class="alarm-page">
+    <div class="alarm-panel" role="group" aria-label="Security alarm keypad">
+      <div class="alarm-panel-top">
+        <div class="alarm-brand">SECURITY SYSTEM</div>
+        <div class="alarm-indicators" aria-hidden="true">
+          <span class="alarm-indicator ready"><i></i>READY</span>
+          <span id="alarmArmedIndicator" class="alarm-indicator armed"><i></i>ARMED</span>
+        </div>
+      </div>
+      <div class="alarm-speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="alarmDisplay" class="alarm-display" aria-live="polite">0</div>
+      <div class="alarm-keypad-grid">
+        <button class="alarm-key" onclick="alarmPress('1')">1</button>
+        <button class="alarm-key" onclick="alarmPress('2')">2</button>
+        <button class="alarm-key" onclick="alarmPress('3')">3</button>
+        <button class="alarm-key" onclick="alarmPress('4')">4</button>
+        <button class="alarm-key" onclick="alarmPress('5')">5</button>
+        <button class="alarm-key" onclick="alarmPress('6')">6</button>
+        <button class="alarm-key" onclick="alarmPress('7')">7</button>
+        <button class="alarm-key" onclick="alarmPress('8')">8</button>
+        <button class="alarm-key" onclick="alarmPress('9')">9</button>
+        <button class="alarm-key alarm-clear" onclick="alarmPress('CLR')">CLR</button>
+        <button class="alarm-key" onclick="alarmPress('0')">0</button>
+        <button class="alarm-key alarm-ok" onclick="alarmPress('OK')">OK</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div id="wheelResultPopup" class="wheel-result-backdrop" onclick="closeWheelResult()">
   <div class="wheel-result-panel" onclick="event.stopPropagation()">
     <div class="wheel-result-preview-wrap">
@@ -155,6 +200,6 @@
     <button class="panel-btn" style="min-width:140px" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js"></script>
+<script src="./app.js?v=unreleased-keypad-1"></script>
 </body>
 </html>
