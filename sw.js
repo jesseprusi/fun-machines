@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fun-machines-0.1.0-rc1';
+const CACHE_NAME = 'fun-machines-0.2.0';
 
 const PRECACHE_URLS = [
   "./",
@@ -40,7 +40,49 @@ const PRECACHE_URLS = [
   "./assets/icon-180.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
-  "./assets/pepsi_machine.png"
+  "./assets/pepsi_machine.png",
+  "./assets/popup_7up.png",
+  "./assets/popup_aquafina.png",
+  "./assets/popup_brisk.png",
+  "./assets/popup_coke.png",
+  "./assets/popup_coke_zero.png",
+  "./assets/popup_crush.png",
+  "./assets/popup_dasani.png",
+  "./assets/popup_diet_coke.png",
+  "./assets/popup_diet_pepsi.png",
+  "./assets/popup_dr_pepper.png",
+  "./assets/popup_gatorade.png",
+  "./assets/popup_mellow_yellow.png",
+  "./assets/popup_mountain_dew.png",
+  "./assets/popup_mountain_dew_zero.png",
+  "./assets/popup_pepsi.png",
+  "./assets/popup_pepsi_zero.png",
+  "./assets/popup_sprite.png",
+  "./assets/wheel-photo.png",
+  "./assets/wheel-wedges/wedge-00.png",
+  "./assets/wheel-wedges/wedge-01.png",
+  "./assets/wheel-wedges/wedge-02.png",
+  "./assets/wheel-wedges/wedge-03.png",
+  "./assets/wheel-wedges/wedge-04.png",
+  "./assets/wheel-wedges/wedge-05.png",
+  "./assets/wheel-wedges/wedge-06.png",
+  "./assets/wheel-wedges/wedge-07.png",
+  "./assets/wheel-wedges/wedge-08.png",
+  "./assets/wheel-wedges/wedge-09.png",
+  "./assets/wheel-wedges/wedge-10.png",
+  "./assets/wheel-wedges/wedge-11.png",
+  "./assets/wheel-wedges/wedge-12.png",
+  "./assets/wheel-wedges/wedge-13.png",
+  "./assets/wheel-wedges/wedge-14.png",
+  "./assets/wheel-wedges/wedge-15.png",
+  "./assets/wheel-wedges/wedge-16.png",
+  "./assets/wheel-wedges/wedge-17.png",
+  "./assets/wheel-wedges/wedge-18.png",
+  "./assets/wheel-wedges/wedge-19.png",
+  "./assets/wheel-wedges/wedge-20.png",
+  "./assets/wheel-wedges/wedge-21.png",
+  "./assets/wheel-wedges/wedge-22.png",
+  "./assets/wheel-wedges/wedge-23.png"
 ];
 
 self.addEventListener('install', event => {
@@ -55,8 +97,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys
-          .filter(key => key.startsWith('fun-machines-') && key !== CACHE_NAME)
+        keys.filter(key => key.startsWith('fun-machines-') && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -65,7 +106,6 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 

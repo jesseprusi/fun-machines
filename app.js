@@ -1,4 +1,4 @@
-const APP_VERSION = '0.1.0-rc1';
+const APP_VERSION = '0.2.0';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -14,6 +14,25 @@ const ART = {
 };
 const PRODUCT_MAP = {'A1':{name:'Coke',img:'assets/A1.png'},'A2':{name:'Coke',img:'assets/A2.png'},'A3':{name:'Coke',img:'assets/A3.png'},'A4':{name:'Coke Zero',img:'assets/A4.png'},'A5':{name:'Coke Zero',img:'assets/A5.png'},'A6':{name:'Coke Zero',img:'assets/A6.png'},'B1':{name:'Diet Coke',img:'assets/B1.png'},'B2':{name:'Diet Coke',img:'assets/B2.png'},'B3':{name:'Diet Coke',img:'assets/B3.png'},'B4':{name:'Sprite',img:'assets/B4.png'},'B5':{name:'Sprite',img:'assets/B5.png'},'B6':{name:'Sprite',img:'assets/B6.png'},'C1':{name:'Mellow Yellow',img:'assets/C1.png'},'C2':{name:'Mellow Yellow',img:'assets/C2.png'},'C3':{name:'Mellow Yellow',img:'assets/C3.png'},'C4':{name:'Dasani',img:'assets/C4.png'},'C5':{name:'Dasani',img:'assets/C5.png'},'C6':{name:'Dasani',img:'assets/C6.png'}};
 const PEPSI_PRODUCT_MAP = {P1:{name:'Pepsi',img:'assets/P1.png'},P2:{name:'Pepsi Zero Sugar',img:'assets/P2.png'},P3:{name:'Diet Pepsi',img:'assets/P3.png'},P4:{name:'Dr Pepper',img:'assets/P4.png'},P5:{name:'Gatorade',img:'assets/P5.png'},P6:{name:'Brisk Iced Tea',img:'assets/P6.png'},P7:{name:'Mountain Dew',img:'assets/P7.png'},P8:{name:'Mountain Dew Zero Sugar',img:'assets/P8.png'},P9:{name:'Crush Orange',img:'assets/P9.png'},P10:{name:'7UP',img:'assets/P10.png'},P11:{name:'Aquafina',img:'assets/P11.png'},P12:{name:'Aquafina',img:'assets/P12.png'}};
+const PRODUCT_POPUP_IMAGES = {
+  'Coke':'assets/popup_coke.png',
+  'Coke Zero':'assets/popup_coke_zero.png',
+  'Diet Coke':'assets/popup_diet_coke.png',
+  'Sprite':'assets/popup_sprite.png',
+  'Mellow Yellow':'assets/popup_mellow_yellow.png',
+  'Dasani':'assets/popup_dasani.png',
+  'Pepsi':'assets/popup_pepsi.png',
+  'Pepsi Zero Sugar':'assets/popup_pepsi_zero.png',
+  'Diet Pepsi':'assets/popup_diet_pepsi.png',
+  'Dr Pepper':'assets/popup_dr_pepper.png',
+  'Gatorade':'assets/popup_gatorade.png',
+  'Brisk Iced Tea':'assets/popup_brisk.png',
+  'Mountain Dew':'assets/popup_mountain_dew.png',
+  'Mountain Dew Zero Sugar':'assets/popup_mountain_dew_zero.png',
+  'Crush Orange':'assets/popup_crush.png',
+  '7UP':'assets/popup_7up.png',
+  'Aquafina':'assets/popup_aquafina.png'
+};
 const PRICE_CENTS = 125;
 let credit = 0;
 let currentCode = '';
@@ -23,16 +42,72 @@ let moving = false;
 let interiorDoorsOpen = false;
 let lobbyDoorOpen = false;
 let openLobbyOnArrival = false;
+let elevatorRunId = 0;
+const activeOscillators = new Set();
 
-function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function showScreen(id){
+  const active=document.querySelector('.screen.active');
+  const activeId=active?.id;
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen'].includes(id);
+  if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
+    abortElevator();
+  }
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
 function audioCtx(){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;if(!window._audioCtx)window._audioCtx=new Ctx();if(window._audioCtx.state==='suspended')window._audioCtx.resume();return window._audioCtx;}
-function tone(freq=880,duration=.13,type='sine',volume=.12,delay=0){const ctx=audioCtx();if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0.0001,ctx.currentTime+delay);g.gain.exponentialRampToValueAtTime(volume,ctx.currentTime+delay+.01);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+delay+duration);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+delay);o.stop(ctx.currentTime+delay+duration+.03)}
+function tone(freq=880,duration=.13,type='sine',volume=.12,delay=0){
+  const ctx=audioCtx();if(!ctx)return;
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,ctx.currentTime+delay);
+  g.gain.exponentialRampToValueAtTime(volume,ctx.currentTime+delay+.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+delay+duration);
+  o.connect(g);g.connect(ctx.destination);
+  activeOscillators.add(o);
+  o.onended=()=>activeOscillators.delete(o);
+  o.start(ctx.currentTime+delay);
+  o.stop(ctx.currentTime+delay+duration+.03);
+}
 function ding(){tone(1046,.18,'sine',.12);tone(1318,.26,'sine',.10,.12)}
 function clickBeep(){tone(680,.08,'square',.05)}
 function motor(){tone(120,.55,'sawtooth',.025);tone(160,.55,'sawtooth',.015)}
 function coinSound(){tone(1300,.05,'square',.06);tone(900,.08,'square',.05,.08)}
 function errorSound(){tone(180,.16,'square',.05)}
-function speak(text){try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.95;window.speechSynthesis.speak(u)}catch(e){}}
+let preferredVoice=null;
+function choosePreferredVoice(){
+  try{
+    const voices=window.speechSynthesis?.getVoices?.()||[];
+    if(!voices.length) return null;
+    const prefs=['Natural','Aria','Jenny','Samantha','Ava','Allison','Nicky','Zira','David','Siri','Karen','Moira','Joanna'];
+    for(const name of prefs){
+      const v=voices.find(x => x.name && x.name.toLowerCase().includes(name.toLowerCase()));
+      if(v) return v;
+    }
+    return voices.find(v => /en[-_ ]?us|english/i.test(`${v.lang||''} ${v.name||''}`)) || voices[0];
+  }catch(e){return null}
+}
+function speak(text){
+  try{
+    const synth=window.speechSynthesis;
+    if(!synth) return;
+    synth.cancel();
+    if(!preferredVoice) preferredVoice=choosePreferredVoice();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US';
+    u.rate=.88;
+    u.pitch=1.0;
+    u.volume=1;
+    if(preferredVoice) u.voice=preferredVoice;
+    synth.speak(u);
+  }catch(e){}
+}
+try{window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{preferredVoice=choosePreferredVoice();});}catch(e){}
+function stopAllSounds(){
+  try{window.speechSynthesis.cancel()}catch(e){}
+  activeOscillators.forEach(o=>{try{o.stop()}catch(e){}});
+  activeOscillators.clear();
+}
 function formatCents(c){return (c/100).toFixed(2)}
 function setCredit(c){credit=c; const cv=document.getElementById('creditValue'); if(cv) cv.textContent=formatCents(credit); const mc=document.getElementById('modalCredit'); if(mc) mc.textContent=formatCents(credit); const pc=document.getElementById('pepsiCreditValue'); if(pc) pc.textContent=formatCents(credit);}
 
@@ -155,7 +230,7 @@ function closeBottlePopup(){document.getElementById('bottlePopup').classList.rem
 function updateKeypadDisplay(){document.getElementById('keypadDisplay').textContent=currentCode || '--';}
 function pressKey(key){if(key==='CLR'){currentCode='';updateKeypadDisplay();document.getElementById('popupNote').textContent='';return;}if(key==='OK'){attemptDispense();return;}if(currentCode.length===0 && /[ABC]/.test(key)){currentCode=key;clickBeep();} else if(currentCode.length===1 && /[1-6]/.test(key)){currentCode+=key;clickBeep();} else {errorSound();} updateKeypadDisplay();}
 function attemptDispense(){const note=document.getElementById('popupNote');const product=PRODUCT_MAP[currentCode];if(!product){note.textContent='Enter a valid code like A1 or B3.';errorSound();return;}if(credit<=0){note.textContent='Add money first.';errorSound();return;}setCredit(Math.max(0, credit-PRICE_CENTS));dispenseProduct(product);note.textContent=`${product.name} dispensing...`;setTimeout(closeKeypad,300);}
-function dispenseProduct(product){tone(150,.35,'sawtooth',.03);tone(110,.4,'sawtooth',.025,.18);const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.querySelector('.coke-note').textContent=`Purchased: ${product.name}`;},340);},250)}
+function dispenseProduct(product){tone(150,.35,'sawtooth',.03);tone(110,.4,'sawtooth',.025,.18);const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.querySelector('.coke-note').textContent=`Purchased: ${product.name}`;},340);},250)}
 
 
 function openPepsiMachine(){renderPepsiMoneyBank();resetMoney();renderPepsiHotspots();showScreen('pepsiScreen');}
@@ -182,7 +257,7 @@ function onPepsiFaceLeave(ev){document.getElementById('pepsiFace').classList.rem
 function onPepsiFaceDrop(ev){ev.preventDefault();document.getElementById('pepsiFace').classList.remove('drop-over');const data=safeMoneyData(ev);if(!data){errorSound();return;}setCredit(credit + parseInt(data.value,10));coinSound();document.getElementById('pepsiNote').textContent='Now tap a drink directly on the machine.';}
 function renderPepsiHotspots(){const host=document.getElementById('pepsiHotspots'); if(!host || host.dataset.ready==='1') return; host.dataset.ready='1'; const spots=[['P1',5.3,26.1,14.8,12.7],['P2',22.9,26.1,15.0,12.7],['P3',5.3,40.8,14.8,12.7],['P4',22.9,40.8,15.0,12.7],['P5',5.3,55.6,14.8,12.9],['P6',22.9,55.6,15.0,12.9],['P7',62.0,26.1,15.1,12.7],['P8',79.8,26.1,15.1,12.7],['P9',62.0,40.8,15.1,12.7],['P10',79.8,40.8,15.1,12.7],['P11',62.0,55.6,15.1,12.9],['P12',79.8,55.6,15.1,12.9]]; spots.forEach(([code,left,top,w,h])=>{const b=document.createElement('button'); b.className='pepsi-select'; b.style.left=left+'%'; b.style.top=top+'%'; b.style.width=w+'%'; b.style.height=h+'%'; b.title=PEPSI_PRODUCT_MAP[code]?.name||code; b.setAttribute('aria-label',PEPSI_PRODUCT_MAP[code]?.name||code); b.onclick=(e)=>{e.stopPropagation(); choosePepsiProduct(code)}; host.appendChild(b);});}
 function choosePepsiProduct(code){if(credit<=0){document.getElementById('pepsiNote').textContent='Add money first.'; errorSound(); return;} const product=PEPSI_PRODUCT_MAP[code]; setCredit(Math.max(0, credit-PRICE_CENTS)); dispensePepsiProduct(product);} 
-function dispensePepsiProduct(product){const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.getElementById('pepsiNote').textContent=`Purchased: ${product.name}`;},340);},250)}
+function dispensePepsiProduct(product){const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.getElementById('pepsiNote').textContent=`Purchased: ${product.name}`;},340);},250)}
 
 // Elevator logic
 const floors=['L',...Array.from({length:20},(_,i)=>String(i+1))];
@@ -197,7 +272,304 @@ function queueStop(floor){if(floor===currentFloor&&!moving){ding();manualOpenDoo
 function hallCallFromMain(direction){clickBeep();openLobbyOnArrival=true;if(currentFloor==='L'&&!moving){setLobbyDoors(true);setInteriorDoors(true);speak('Elevator at Lobby.');return}queueStop('L')}
 function enterElevatorFromLobby(){showScreen('elevatorScreen');if(currentFloor==='L'&&!moving){setInteriorDoors(true);setLobbyDoors(true);}document.getElementById('floorDisplay').textContent=currentFloor;}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
-async function processQueue(){if(moving||stopQueue.length===0)return;moving=true;while(stopQueue.length){const target=stopQueue[0];if(target===currentFloor){stopQueue.shift();updateQueueLights();continue}if(interiorDoorsOpen||lobbyDoorOpen){setInteriorDoors(false);setLobbyDoors(false);motor();await sleep(950)}let c=floorNum(currentFloor),d=floorNum(target),step=d>c?1:-1;while(c!==d){await sleep(620);c+=step;currentFloor=c===0?'L':String(c);document.getElementById('floorDisplay').textContent=currentFloor;tone(520,.07,'sine',.05)}await sleep(250);ding();setInteriorDoors(true);motor();if(currentFloor==='L'&&openLobbyOnArrival){setLobbyDoors(true)}speak(currentFloor==='L'?'Lobby':`Floor ${currentFloor}`);stopQueue.shift();updateQueueLights();await sleep(1400);if(!(currentFloor==='L'&&openLobbyOnArrival)){setInteriorDoors(false);if(currentFloor==='L')setLobbyDoors(false);motor();await sleep(900)}else{openLobbyOnArrival=false}}moving=false}
+function abortElevator(){
+  elevatorRunId++;
+  stopQueue=[];
+  moving=false;
+  openLobbyOnArrival=false;
+  stopAllSounds();
+  setInteriorDoors(false);
+  setLobbyDoors(false);
+  updateQueueLights();
+}
+async function processQueue(){
+  if(moving||stopQueue.length===0)return;
+  const runId=++elevatorRunId;
+  moving=true;
+  const alive=()=>runId===elevatorRunId;
+  while(stopQueue.length && alive()){
+    const target=stopQueue[0];
+    if(target===currentFloor){
+      stopQueue.shift();updateQueueLights();continue;
+    }
+    if(interiorDoorsOpen||lobbyDoorOpen){
+      setInteriorDoors(false);setLobbyDoors(false);motor();
+      await sleep(950);if(!alive())return;
+    }
+    let c=floorNum(currentFloor),d=floorNum(target),step=d>c?1:-1;
+    while(c!==d && alive()){
+      await sleep(620);if(!alive())return;
+      c+=step;
+      currentFloor=c===0?'L':String(c);
+      document.getElementById('floorDisplay').textContent=currentFloor;
+      tone(520,.07,'sine',.05);
+    }
+    if(!alive())return;
+    await sleep(250);if(!alive())return;
+    ding();setInteriorDoors(true);motor();
+    if(currentFloor==='L'&&openLobbyOnArrival)setLobbyDoors(true);
+    speak(currentFloor==='L'?'Lobby':`Floor ${currentFloor}`);
+    stopQueue.shift();updateQueueLights();
+    await sleep(1400);if(!alive())return;
+    if(!(currentFloor==='L'&&openLobbyOnArrival)){
+      setInteriorDoors(false);
+      if(currentFloor==='L')setLobbyDoors(false);
+      motor();
+      await sleep(900);if(!alive())return;
+    }else{
+      openLobbyOnArrival=false;
+    }
+  }
+  if(alive())moving=false;
+}
+
+
+// Wheel of Fortune
+const WHEEL_SEGMENTS=[
+  {label:'$2500',kind:'money',color:'#58bdf3',text:'#111'},
+  {label:'WILD',kind:'special',color:'#57be7d',text:'#fff'},
+  {label:'$900',kind:'money',color:'#f0db19',text:'#111'},
+  {label:'$700',kind:'money',color:'#ec1f23',text:'#fff'},
+  {label:'$600',kind:'money',color:'#57b7ef',text:'#111'},
+  {label:'$650',kind:'money',color:'#f47a12',text:'#111'},
+  {label:'GIFT',kind:'special',color:'#ad7fe3',text:'#111'},
+  {label:'$700',kind:'money',color:'#f0da18',text:'#111'},
+  {label:'ONE MILLION',kind:'special',color:'#111111',text:'#fff'},
+  {label:'$600',kind:'money',color:'#e61f22',text:'#fff'},
+  {label:'$650',kind:'money',color:'#52b6f0',text:'#111'},
+  {label:'$500',kind:'money',color:'#4cbc79',text:'#111'},
+  {label:'$600',kind:'money',color:'#efb4c3',text:'#111'},
+  {label:'BANKRUPT',kind:'special',color:'#111111',text:'#fff'},
+  {label:'$650',kind:'money',color:'#ad87df',text:'#111'},
+  {label:'FREE PLAY',kind:'special',color:'#86e9ef',text:'#111'},
+  {label:'$700',kind:'money',color:'#4ab3f0',text:'#111'},
+  {label:'LOSE A TURN',kind:'special',color:'#f1f0eb',text:'#111'},
+  {label:'$800',kind:'money',color:'#eb1515',text:'#fff'},
+  {label:'PRIZE',kind:'special',color:'#52b7f0',text:'#111'},
+  {label:'$650',kind:'money',color:'#efb4c3',text:'#111'},
+  {label:'$500',kind:'money',color:'#50bd7b',text:'#111'},
+  {label:'$900',kind:'money',color:'#f67b14',text:'#111'},
+  {label:'BANKRUPT',kind:'special',color:'#111111',text:'#fff'}
+];
+const WHEEL_SLICE=360/WHEEL_SEGMENTS.length;
+let wheelBuilt=false;
+let wheelRotation=0;
+let wheelDragging=false;
+let wheelSpinning=false;
+let wheelLastAngle=0;
+let wheelLastTime=0;
+let wheelVelocity=0;
+let wheelDragDistance=0;
+let wheelLastTickIndex=-1;
+let wheelLastTickTime=0;
+let wheelResultTimer=null;
+
+function mod(n,m){return((n%m)+m)%m}
+function ensureWheelBuilt(){
+  if(wheelBuilt)return;
+  wheelBuilt=true;
+  const wheel=document.getElementById('wheelSvg');
+  wheel.addEventListener('pointerdown',wheelPointerDown,{passive:false});
+  wheel.addEventListener('pointermove',wheelPointerMove,{passive:false});
+  wheel.addEventListener('pointerup',wheelPointerUp,{passive:false});
+  wheel.addEventListener('pointercancel',wheelPointerCancel,{passive:false});
+  applyWheelRotation();
+}
+function openWheel(){
+  ensureWheelBuilt();
+  closeWheelResult();
+  showScreen('wheelScreen');
+}
+function wheelPointerAngle(ev){
+  const svg=document.getElementById('wheelSvg');
+  const r=svg.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  return Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI;
+}
+function angleDelta(a,b){
+  let d=a-b;
+  while(d>180)d-=360;
+  while(d<-180)d+=360;
+  return d;
+}
+function applyWheelRotation(){
+  const wheel=document.getElementById('wheelSvg');
+  if(wheel) wheel.style.transform=`rotate(${wheelRotation}deg)`;
+}
+function wheelWinnerIndex(rotation=wheelRotation){
+  return Math.floor(mod(-rotation+WHEEL_SLICE/2,360)/WHEEL_SLICE)%WHEEL_SEGMENTS.length;
+}
+function wheelTick(){
+  const idx=wheelWinnerIndex();
+  const now=performance.now();
+  if(idx!==wheelLastTickIndex && now-wheelLastTickTime>32){
+    wheelLastTickIndex=idx;
+    wheelLastTickTime=now;
+    tone(1250,.025,'square',.026);
+  }
+}
+function wheelPointerDown(ev){
+  if(wheelSpinning)return;
+  ev.preventDefault();
+  closeWheelResult();
+  wheelDragging=true;
+  wheelVelocity=0;
+  wheelDragDistance=0;
+  wheelLastAngle=wheelPointerAngle(ev);
+  wheelLastTime=performance.now();
+  wheelLastTickIndex=wheelWinnerIndex();
+  document.getElementById('wheelSvg').classList.add('dragging');
+  ev.currentTarget.setPointerCapture?.(ev.pointerId);
+}
+function wheelPointerMove(ev){
+  if(!wheelDragging)return;
+  ev.preventDefault();
+  const now=performance.now();
+  const a=wheelPointerAngle(ev);
+  const d=angleDelta(a,wheelLastAngle);
+  const dt=Math.max(8,now-wheelLastTime);
+  wheelRotation+=d;
+  wheelDragDistance+=Math.abs(d);
+  const instant=d/dt;
+  wheelVelocity=wheelVelocity*.55+instant*.45;
+  wheelLastAngle=a;
+  wheelLastTime=now;
+  applyWheelRotation();
+  wheelTick();
+}
+function wheelPointerUp(ev){
+  if(!wheelDragging)return;
+  ev.preventDefault();
+  wheelDragging=false;
+  document.getElementById('wheelSvg').classList.remove('dragging');
+  if(wheelDragDistance<5){
+    return;
+  }
+  let v=wheelVelocity;
+  if(Math.abs(v)<.42)v=(v<0?-1:1)*.42;
+  v=Math.max(-2.1,Math.min(2.1,v*1.35));
+  spinWheel(v);
+}
+function wheelPointerCancel(){
+  wheelDragging=false;
+  document.getElementById('wheelSvg').classList.remove('dragging');
+}
+function spinWheel(initialVelocity){
+  if(wheelSpinning)return;
+  wheelSpinning=true;
+  let v=initialVelocity;
+  let last=performance.now();
+
+  function frame(now){
+    const dt=Math.min(34,now-last);
+    last=now;
+    wheelRotation+=v*dt;
+    v*=Math.pow(.985,dt/16.667);
+    applyWheelRotation();
+    wheelTick();
+    if(Math.abs(v)>.012){
+      requestAnimationFrame(frame);
+    }else{
+      settleWheel();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function settleWheel(){
+  const idx=wheelWinnerIndex();
+  const desiredBase=-idx*WHEEL_SLICE;
+  const currentMod=mod(wheelRotation,360);
+  let delta=mod(desiredBase-currentMod+180,360)-180;
+  const start=wheelRotation;
+  const target=start+delta;
+  const duration=280;
+  const t0=performance.now();
+  function snap(now){
+    const t=Math.min(1,(now-t0)/duration);
+    const ease=1-Math.pow(1-t,3);
+    wheelRotation=start+(target-start)*ease;
+    applyWheelRotation();
+    wheelTick();
+    if(t<1)requestAnimationFrame(snap);
+    else{
+      wheelRotation=target;
+      applyWheelRotation();
+      wheelSpinning=false;
+      showWheelResult(WHEEL_SEGMENTS[idx]);
+    }
+  }
+  requestAnimationFrame(snap);
+}
+function wheelResultPhrase(label){
+  if(label.startsWith('$'))return `${parseInt(label.slice(1),10)} dollars`;
+  if(label==='BANKRUPT')return 'Bankrupt';
+  if(label==='LOSE A TURN')return 'Lose a turn';
+  if(label==='ONE MILLION')return 'One million dollars';
+  if(label==='MYSTERY')return 'Mystery';
+  if(label==='WILD')return 'Wild';
+  if(label==='EXPRESS')return 'Express';
+  if(label==='PARIS')return 'Paris';
+  if(label==='HALF A CAR')return 'Half a car';
+  if(label==='GIFT')return 'Gift';
+  if(label==='BONUS')return 'Bonus';
+  if(label==='FREE PLAY')return 'Free play';
+  if(label==='PRIZE')return 'Prize';
+  return label;
+}
+
+function playWheelResultSound(seg){
+  if(seg.label==='BANKRUPT'){
+    tone(260,.22,'sawtooth',.07);
+    tone(190,.25,'sawtooth',.07,.18);
+    tone(120,.32,'sawtooth',.07,.38);
+    setTimeout(()=>speak('Bankrupt'),520);
+  }else if(seg.label==='LOSE A TURN'){
+    tone(210,.22,'square',.055);
+    tone(160,.32,'square',.045,.20);
+    setTimeout(()=>speak('Lose a turn'),420);
+  }else if(seg.label==='FREE PLAY'){
+    ding();
+    tone(1568,.20,'sine',.08,.24);
+    setTimeout(()=>speak('Free play'),420);
+  }else{
+    ding();
+    tone(1568,.16,'sine',.07,.22);
+    tone(1760,.20,'sine',.06,.36);
+    setTimeout(()=>speak(wheelResultPhrase(seg.label)),520);
+  }
+}
+function showWheelResult(seg){
+  const popup=document.getElementById('wheelResultPopup');
+  const cutout=document.getElementById('wheelResultCutout');
+  const text=document.getElementById('wheelResultText');
+  const idx=wheelWinnerIndex();
+
+  // Trigger result audio independently of the image popup.
+  playWheelResultSound(seg);
+
+  if(cutout){
+    cutout.src=`assets/wheel-wedges/wedge-${String(idx).padStart(2,'0')}.png`;
+    cutout.alt=`${seg.label} wheel wedge`;
+    cutout.style.transform='none';
+  }
+  if(text) text.textContent=seg.label;
+
+  if(popup){
+    popup.classList.remove('open');
+    void popup.offsetWidth;
+    popup.classList.add('open');
+  }
+
+  clearTimeout(wheelResultTimer);
+  wheelResultTimer=setTimeout(closeWheelResult,3000);
+}
+function closeWheelResult(){
+  clearTimeout(wheelResultTimer);
+  wheelResultTimer=null;
+  document.getElementById('wheelResultPopup')?.classList.remove('open');
+  const cutout=document.getElementById('wheelResultCutout');
+  if(cutout) cutout.style.transform='none';
+}
 
 initThumbs();renderCoordLabels();buildFloorButtons();updateKeypadDisplay();setCredit(0);
 

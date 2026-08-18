@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Fun Machines">
   <meta name="application-name" content="Fun Machines">
-  <meta name="fun-machines-version" content="0.1.0-rc1">
+  <meta name="fun-machines-version" content="0.2.0">
   <title>Fun Machines</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
@@ -36,6 +36,12 @@
     <button class="card-btn" onclick="openPepsiMachine()">
       <div class="card-title">Pepsi Machine</div>
       <div class="card-asset"><img class="thumb" src="assets/pepsi_machine.png" alt="Pepsi machine"></div>
+    </button>
+    <button class="card-btn" onclick="openWheel()">
+      <div class="card-title">Wheel of Fortune</div>
+      <div class="card-asset">
+        <img class="wheel-card-image" src="assets/wheel-photo.png" alt="Wheel of Fortune prize wheel">
+      </div>
     </button>
   </div>
 </section>
@@ -84,6 +90,26 @@
   </div>
 </section>
 
+<section id="wheelScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" onclick="showScreen('mainScreen')">←</button><h1 class="title">Wheel of Fortune</h1><div style="width:54px"></div></div>
+  <div class="wheel-page">
+    <div class="wheel-stage-large">
+      <div class="wheel-pointer" aria-hidden="true"></div>
+      <img id="wheelSvg" class="wheel-svg" src="assets/wheel-photo.png" alt="Prize wheel. Drag across the wheel to spin it." draggable="false">
+    </div>
+    
+  </div>
+</section>
+
+<div id="wheelResultPopup" class="wheel-result-backdrop" onclick="closeWheelResult()">
+  <div class="wheel-result-panel" onclick="event.stopPropagation()">
+    <div class="wheel-result-preview-wrap">
+      <img id="wheelResultCutout" class="wheel-result-cutout" alt="Selected wheel wedge">
+    </div>
+    <div id="wheelResultText" class="wheel-result-label">$500</div>
+  </div>
+</div>
+
 <div id="keypadModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-head"><h2 class="modal-title">Select a Drink</h2><button class="close-btn" onclick="closeKeypad()">✕</button></div>
@@ -91,12 +117,12 @@
       <div class="selection-list">
         <h3>Codes</h3>
         <ul class="mapping-grid">
-          <li class="mapping-card"><img src="assets/A1.png" alt="Coke"><span class="code">A1-A3</span><span>Coke</span></li>
-          <li class="mapping-card"><img src="assets/A4.png" alt="Coke Zero"><span class="code">A4-A6</span><span>Coke Zero</span></li>
-          <li class="mapping-card"><img src="assets/B1.png" alt="Diet Coke"><span class="code">B1-B3</span><span>Diet Coke</span></li>
-          <li class="mapping-card"><img src="assets/B4.png" alt="Sprite"><span class="code">B4-B6</span><span>Sprite</span></li>
-          <li class="mapping-card"><img src="assets/C1.png" alt="Mellow Yellow"><span class="code">C1-C3</span><span>Mellow Yellow</span></li>
-          <li class="mapping-card"><img src="assets/C4.png" alt="Dasani"><span class="code">C4-C6</span><span>Dasani</span></li>
+          <li class="mapping-card"><img src="assets/popup_coke.png" alt="Coke"><span class="code">A1-A3</span><span>Coke</span></li>
+          <li class="mapping-card"><img src="assets/popup_coke_zero.png" alt="Coke Zero"><span class="code">A4-A6</span><span>Coke Zero</span></li>
+          <li class="mapping-card"><img src="assets/popup_diet_coke.png" alt="Diet Coke"><span class="code">B1-B3</span><span>Diet Coke</span></li>
+          <li class="mapping-card"><img src="assets/popup_sprite.png" alt="Sprite"><span class="code">B4-B6</span><span>Sprite</span></li>
+          <li class="mapping-card"><img src="assets/popup_mellow_yellow.png" alt="Mellow Yellow"><span class="code">C1-C3</span><span>Mellow Yellow</span></li>
+          <li class="mapping-card"><img src="assets/popup_dasani.png" alt="Dasani"><span class="code">C4-C6</span><span>Dasani</span></li>
         </ul>
       </div>
       <div class="keypad-panel">
