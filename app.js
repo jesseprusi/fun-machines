@@ -84,12 +84,16 @@ function choosePreferredVoice(){
   try{
     const voices=window.speechSynthesis?.getVoices?.()||[];
     if(!voices.length) return null;
+    const englishVoices=voices.filter(v=>/^en(?:[-_]|$)/i.test(v.lang||''));
+    if(!englishVoices.length) return null;
+    const usVoices=englishVoices.filter(v=>/^en[-_]US$/i.test(v.lang||''));
+    const candidates=usVoices.length?usVoices:englishVoices;
     const prefs=['Natural','Aria','Jenny','Samantha','Ava','Allison','Nicky','Zira','David','Siri','Karen','Moira','Joanna'];
     for(const name of prefs){
-      const v=voices.find(x => x.name && x.name.toLowerCase().includes(name.toLowerCase()));
+      const v=candidates.find(x => x.name && x.name.toLowerCase().includes(name.toLowerCase()));
       if(v) return v;
     }
-    return voices.find(v => /en[-_ ]?us|english/i.test(`${v.lang||''} ${v.name||''}`)) || voices[0];
+    return candidates.find(v=>v.default)||candidates[0];
   }catch(e){return null}
 }
 function speak(text){
@@ -99,7 +103,7 @@ function speak(text){
     synth.cancel();
     if(!preferredVoice) preferredVoice=choosePreferredVoice();
     const u=new SpeechSynthesisUtterance(text);
-    u.lang='en-US';
+    u.lang=preferredVoice?.lang||'en-US';
     u.rate=.88;
     u.pitch=1.0;
     u.volume=1;
