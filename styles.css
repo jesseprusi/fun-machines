@@ -29,13 +29,14 @@ button{font:inherit;touch-action:manipulation}
 /* elevator */
 .elevator-preview{position:relative;height:340px;cursor:pointer;display:grid;place-items:center}
 .elevator-stage{position:relative;height:320px;aspect-ratio:320/420;max-width:100%}
+.elevator-enter-btn{position:absolute;inset:0;border:0;background:transparent;padding:0;color:inherit;cursor:pointer}
 .elevator-shell{position:absolute;inset:0;display:grid;place-items:center}
 .elevator-shell svg{width:100%;height:100%;display:block}
 .preview-door-frame{position:absolute;left:18.75%;top:16.2%;width:56.25%;height:59.5%;overflow:hidden;border:2px solid rgba(0,0,0,.12)}
 .preview-door{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#c9d0d4,#f2f3f4,#aeb8be);transition:transform .9s ease}
 .preview-door.left{left:0;border-right:2px solid #7d858a}.preview-door.right{right:0;border-left:2px solid #7d858a}
 .preview-open .preview-door.left{transform:translateX(-100%)}.preview-open .preview-door.right{transform:translateX(100%)}
-.call-box{position:absolute;left:76.6%;top:31%;width:8.8%;height:17.7%;display:flex;flex-direction:column;gap:0}
+.call-box{position:absolute;left:76.6%;top:31%;width:8.8%;height:17.7%;display:flex;flex-direction:column;gap:0;z-index:2}
 .call-box button{flex:1;width:100%;border:0;background:transparent;color:transparent;cursor:pointer;padding:0;box-shadow:none}
 
 .two-col{flex:1;min-height:0;display:grid;grid-template-columns:minmax(320px,1.1fr) minmax(330px,.95fr);gap:18px}
@@ -254,6 +255,7 @@ html, body {
   cursor:grab;
 }
 .wheel-svg.dragging{cursor:grabbing}
+.wheel-svg:focus-visible{outline:4px solid #173a63;outline-offset:5px}
 .wheel-pointer{
   position:absolute;
   left:50%;
@@ -427,6 +429,10 @@ html, body {
   text-align:center;
   line-height:1.05;
 }
+.wheel-result-close{min-width:140px}
+
+button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;outline-offset:3px}
+.pepsi-select:focus-visible{background:rgba(255,255,255,.18);border-color:#fff;outline:4px solid #1769aa;outline-offset:2px}
 
 
 /* 0.1.0 RC10 - static exact wedge popup assets */

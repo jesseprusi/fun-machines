@@ -26,12 +26,12 @@ const PRODUCT_POPUP_IMAGES = {
   'Diet Pepsi':'assets/popup_diet_pepsi.png',
   'Dr Pepper':'assets/popup_dr_pepper.png',
   'Gatorade':'assets/popup_gatorade.png',
-  'Brisk Iced Tea':'assets/popup_brisk.png',
+  'Brisk Iced Tea':'assets/P6.png',
   'Mountain Dew':'assets/popup_mountain_dew.png',
   'Mountain Dew Zero Sugar':'assets/popup_mountain_dew_zero.png',
   'Crush Orange':'assets/popup_crush.png',
-  '7UP':'assets/popup_7up.png',
-  'Aquafina':'assets/popup_aquafina.png'
+  '7UP':'assets/P10.png',
+  'Aquafina':'assets/P11.png'
 };
 const PRICE_CENTS = 125;
 let credit = 0;
@@ -44,6 +44,9 @@ let lobbyDoorOpen = false;
 let openLobbyOnArrival = false;
 let elevatorRunId = 0;
 const activeOscillators = new Set();
+let keypadReturnFocus = null;
+let bottleReturnFocus = null;
+let wheelResultReturnFocus = null;
 
 function showScreen(id){
   const active=document.querySelector('.screen.active');
@@ -52,6 +55,7 @@ function showScreen(id){
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
+  if(activeId==='wheelScreen' && id!=='wheelScreen') abortWheel();
   if(activeId==='bigWheelScreen' && id!=='bigWheelScreen') abortBigWheel();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -130,6 +134,18 @@ function pointInsideElement(x,y,el){
   return x>=r.left && x<=r.right && y>=r.top && y<=r.bottom;
 }
 
+function acceptMoney(button){
+  setCredit(credit + parseInt(button.dataset.value,10));
+  coinSound();
+  if(button.dataset.target==='pepsiFace'){
+    const note=document.getElementById('pepsiNote');
+    if(note) note.textContent='Now tap a drink directly on the machine.';
+  }else{
+    const note=document.querySelector('.coke-note');
+    if(note) note.textContent='Tap the machine to choose a drink.';
+  }
+}
+
 function attachMoneyPointerDrag(button){
   button.addEventListener('pointerdown', (ev)=>{
     if(ev.button !== undefined && ev.button !== 0) return;
@@ -172,15 +188,7 @@ function attachMoneyPointerDrag(button){
       ghost.remove();
 
       if(accepted){
-        setCredit(credit + parseInt(button.dataset.value,10));
-        coinSound();
-        if(button.dataset.target==='pepsiFace'){
-          const note=document.getElementById('pepsiNote');
-          if(note) note.textContent='Now tap a drink directly on the machine.';
-        }else{
-          const note=document.querySelector('.coke-note');
-          if(note) note.textContent='Tap the machine to choose a drink.';
-        }
+        acceptMoney(button);
       }
     };
 
@@ -196,6 +204,12 @@ function attachMoneyPointerDrag(button){
     button.addEventListener('pointerup',finish,{once:true});
     button.addEventListener('pointercancel',cancel,{once:true});
   },{passive:false});
+  button.addEventListener('keydown',ev=>{
+    if(ev.key==='Enter'||ev.key===' '){
+      ev.preventDefault();
+      acceptMoney(button);
+    }
+  });
 }
 
 function renderMoneyBank(){
@@ -210,7 +224,7 @@ function renderMoneyBank(){
     b.dataset.type=type;
     b.dataset.value=val;
     b.dataset.target='machineFace';
-    b.setAttribute('aria-label', `${val===100?'One dollar':val+' cent coin'}; drag onto Coke machine`);
+    b.setAttribute('aria-label', `${val===100?'One dollar':val+' cent coin'}; drag onto Coke machine or press to add`);
     b.innerHTML=ART[art];
     attachMoneyPointerDrag(b);
     bank.appendChild(b);
@@ -225,13 +239,13 @@ function resetMoney(){setCredit(0);currentCode='';updateKeypadDisplay();document
 
 function openMachine(id){renderMoneyBank();resetMoney();showScreen('machineScreen');}
 function onMachineFaceClick(){if(credit<=0){document.querySelector('.coke-note').textContent='Add any amount of money onto the machine first.';errorSound();return;}openKeypad();}
-function openKeypad(){currentCode='';updateKeypadDisplay();document.getElementById('popupNote').textContent='';document.getElementById('keypadModal').classList.add('open');document.getElementById('modalCredit').textContent=formatCents(credit);}
-function closeKeypad(){document.getElementById('keypadModal').classList.remove('open');}
-function closeBottlePopup(){document.getElementById('bottlePopup').classList.remove('open');document.getElementById('dispensedItem').classList.remove('drop');}
+function openKeypad(){keypadReturnFocus=document.activeElement===document.body?document.getElementById('machineFace'):document.activeElement;currentCode='';updateKeypadDisplay();document.getElementById('popupNote').textContent='';document.getElementById('keypadModal').classList.add('open');document.getElementById('modalCredit').textContent=formatCents(credit);requestAnimationFrame(()=>document.getElementById('keypadCloseButton')?.focus());}
+function closeKeypad(restoreFocus=true){document.getElementById('keypadModal').classList.remove('open');if(restoreFocus) keypadReturnFocus?.focus?.();keypadReturnFocus=null;}
+function closeBottlePopup(restoreFocus=true){document.getElementById('bottlePopup').classList.remove('open');document.getElementById('dispensedItem').classList.remove('drop');if(restoreFocus) bottleReturnFocus?.focus?.();bottleReturnFocus=null;}
 function updateKeypadDisplay(){document.getElementById('keypadDisplay').textContent=currentCode || '--';}
 function pressKey(key){if(key==='CLR'){currentCode='';updateKeypadDisplay();document.getElementById('popupNote').textContent='';return;}if(key==='OK'){attemptDispense();return;}if(currentCode.length===0 && /[ABC]/.test(key)){currentCode=key;clickBeep();} else if(currentCode.length===1 && /[1-6]/.test(key)){currentCode+=key;clickBeep();} else {errorSound();} updateKeypadDisplay();}
-function attemptDispense(){const note=document.getElementById('popupNote');const product=PRODUCT_MAP[currentCode];if(!product){note.textContent='Enter a valid code like A1 or B3.';errorSound();return;}if(credit<=0){note.textContent='Add money first.';errorSound();return;}setCredit(Math.max(0, credit-PRICE_CENTS));dispenseProduct(product);note.textContent=`${product.name} dispensing...`;setTimeout(closeKeypad,300);}
-function dispenseProduct(product){tone(150,.35,'sawtooth',.03);tone(110,.4,'sawtooth',.025,.18);const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.querySelector('.coke-note').textContent=`Purchased: ${product.name}`;},340);},250)}
+function attemptDispense(){const note=document.getElementById('popupNote');const product=PRODUCT_MAP[currentCode];if(!product){note.textContent='Enter a valid code like A1 or B3.';errorSound();return;}if(credit<=0){note.textContent='Add money first.';errorSound();return;}setCredit(Math.max(0, credit-PRICE_CENTS));dispenseProduct(product);note.textContent=`${product.name} dispensing...`;setTimeout(()=>closeKeypad(false),300);}
+function dispenseProduct(product){bottleReturnFocus=keypadReturnFocus||document.activeElement;tone(150,.35,'sawtooth',.03);tone(110,.4,'sawtooth',.025,.18);const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');requestAnimationFrame(()=>document.getElementById('bottlePopupCloseButton')?.focus());void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.querySelector('.coke-note').textContent=`Purchased: ${product.name}`;},340);},250)}
 
 
 function openPepsiMachine(){renderPepsiMoneyBank();resetMoney();renderPepsiHotspots();showScreen('pepsiScreen');}
@@ -247,7 +261,7 @@ function renderPepsiMoneyBank(){
     b.dataset.type=type;
     b.dataset.value=val;
     b.dataset.target='pepsiFace';
-    b.setAttribute('aria-label', `${val===100?'One dollar':val+' cent coin'}; drag onto Pepsi machine`);
+    b.setAttribute('aria-label', `${val===100?'One dollar':val+' cent coin'}; drag onto Pepsi machine or press to add`);
     b.innerHTML=ART[art];
     attachMoneyPointerDrag(b);
     bank.appendChild(b);
@@ -258,7 +272,7 @@ function onPepsiFaceLeave(ev){document.getElementById('pepsiFace').classList.rem
 function onPepsiFaceDrop(ev){ev.preventDefault();document.getElementById('pepsiFace').classList.remove('drop-over');const data=safeMoneyData(ev);if(!data){errorSound();return;}setCredit(credit + parseInt(data.value,10));coinSound();document.getElementById('pepsiNote').textContent='Now tap a drink directly on the machine.';}
 function renderPepsiHotspots(){const host=document.getElementById('pepsiHotspots'); if(!host || host.dataset.ready==='1') return; host.dataset.ready='1'; const spots=[['P1',5.3,26.1,14.8,12.7],['P2',22.9,26.1,15.0,12.7],['P3',5.3,40.8,14.8,12.7],['P4',22.9,40.8,15.0,12.7],['P5',5.3,55.6,14.8,12.9],['P6',22.9,55.6,15.0,12.9],['P7',62.0,26.1,15.1,12.7],['P8',79.8,26.1,15.1,12.7],['P9',62.0,40.8,15.1,12.7],['P10',79.8,40.8,15.1,12.7],['P11',62.0,55.6,15.1,12.9],['P12',79.8,55.6,15.1,12.9]]; spots.forEach(([code,left,top,w,h])=>{const b=document.createElement('button'); b.className='pepsi-select'; b.style.left=left+'%'; b.style.top=top+'%'; b.style.width=w+'%'; b.style.height=h+'%'; b.title=PEPSI_PRODUCT_MAP[code]?.name||code; b.setAttribute('aria-label',PEPSI_PRODUCT_MAP[code]?.name||code); b.onclick=(e)=>{e.stopPropagation(); choosePepsiProduct(code)}; host.appendChild(b);});}
 function choosePepsiProduct(code){if(credit<=0){document.getElementById('pepsiNote').textContent='Add money first.'; errorSound(); return;} const product=PEPSI_PRODUCT_MAP[code]; setCredit(Math.max(0, credit-PRICE_CENTS)); dispensePepsiProduct(product);} 
-function dispensePepsiProduct(product){const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.getElementById('pepsiNote').textContent=`Purchased: ${product.name}`;},340);},250)}
+function dispensePepsiProduct(product){bottleReturnFocus=document.activeElement;const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');requestAnimationFrame(()=>document.getElementById('bottlePopupCloseButton')?.focus());void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.getElementById('pepsiNote').textContent=`Purchased: ${product.name}`;},340);},250)}
 
 // Elevator logic
 const floors=['L',...Array.from({length:20},(_,i)=>String(i+1))];
@@ -364,6 +378,7 @@ let wheelDragDistance=0;
 let wheelLastTickIndex=-1;
 let wheelLastTickTime=0;
 let wheelResultTimer=null;
+let wheelRunId=0;
 
 function mod(n,m){return((n%m)+m)%m}
 function ensureWheelBuilt(){
@@ -374,6 +389,13 @@ function ensureWheelBuilt(){
   wheel.addEventListener('pointermove',wheelPointerMove,{passive:false});
   wheel.addEventListener('pointerup',wheelPointerUp,{passive:false});
   wheel.addEventListener('pointercancel',wheelPointerCancel,{passive:false});
+  wheel.addEventListener('keydown',ev=>{
+    if((ev.key==='Enter'||ev.key===' ')&&!wheelSpinning){
+      ev.preventDefault();
+      closeWheelResult(false);
+      spinWheel((Math.random()<.5?-1:1)*(1.05+Math.random()*.45));
+    }
+  });
   applyWheelRotation();
 }
 function openWheel(){
@@ -455,13 +477,23 @@ function wheelPointerCancel(){
   wheelDragging=false;
   document.getElementById('wheelSvg').classList.remove('dragging');
 }
+function abortWheel(){
+  wheelRunId++;
+  wheelDragging=false;
+  wheelSpinning=false;
+  document.getElementById('wheelSvg')?.classList.remove('dragging');
+  closeWheelResult(false);
+  stopAllSounds();
+}
 function spinWheel(initialVelocity){
   if(wheelSpinning)return;
   wheelSpinning=true;
+  const run=++wheelRunId;
   let v=initialVelocity;
   let last=performance.now();
 
   function frame(now){
+    if(run!==wheelRunId)return;
     const dt=Math.min(34,now-last);
     last=now;
     wheelRotation+=v*dt;
@@ -471,12 +503,12 @@ function spinWheel(initialVelocity){
     if(Math.abs(v)>.012){
       requestAnimationFrame(frame);
     }else{
-      settleWheel();
+      settleWheel(run);
     }
   }
   requestAnimationFrame(frame);
 }
-function settleWheel(){
+function settleWheel(run){
   const idx=wheelWinnerIndex();
   const desiredBase=-idx*WHEEL_SLICE;
   const currentMod=mod(wheelRotation,360);
@@ -486,6 +518,7 @@ function settleWheel(){
   const duration=280;
   const t0=performance.now();
   function snap(now){
+    if(run!==wheelRunId)return;
     const t=Math.min(1,(now-t0)/duration);
     const ease=1-Math.pow(1-t,3);
     wheelRotation=start+(target-start)*ease;
@@ -556,20 +589,24 @@ function showWheelResult(seg){
   if(text) text.textContent=seg.label;
 
   if(popup){
+    wheelResultReturnFocus=document.getElementById('wheelSvg');
     popup.classList.remove('open');
     void popup.offsetWidth;
     popup.classList.add('open');
+    requestAnimationFrame(()=>document.getElementById('wheelResultCloseButton')?.focus());
   }
 
   clearTimeout(wheelResultTimer);
   wheelResultTimer=setTimeout(closeWheelResult,3000);
 }
-function closeWheelResult(){
+function closeWheelResult(restoreFocus=true){
   clearTimeout(wheelResultTimer);
   wheelResultTimer=null;
   document.getElementById('wheelResultPopup')?.classList.remove('open');
   const cutout=document.getElementById('wheelResultCutout');
   if(cutout) cutout.style.transform='none';
+  if(restoreFocus) wheelResultReturnFocus?.focus?.();
+  wheelResultReturnFocus=null;
 }
 
 
@@ -835,6 +872,34 @@ document.addEventListener('keydown',(ev)=>{
     ev.preventDefault();
     alarmPress('CLR');
   }
+});
+
+function trapDialogFocus(ev,dialog){
+  const controls=[...dialog.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+    .filter(el=>!el.disabled&&el.offsetParent!==null);
+  if(!controls.length)return;
+  const first=controls[0],last=controls[controls.length-1];
+  if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}
+  else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}
+}
+document.addEventListener('keydown',ev=>{
+  const bottle=document.getElementById('bottlePopup');
+  const keypad=document.getElementById('keypadModal');
+  const wheelResult=document.getElementById('wheelResultPopup');
+  const dialog=[bottle,keypad,wheelResult].find(el=>el?.classList.contains('open'));
+  if(!dialog)return;
+  if(ev.key==='Escape'){
+    ev.preventDefault();
+    if(dialog===bottle)closeBottlePopup();
+    else if(dialog===keypad)closeKeypad();
+    else closeWheelResult();
+  }else if(ev.key==='Tab'){
+    trapDialogFocus(ev,dialog);
+  }
+});
+
+document.getElementById('machineFace')?.addEventListener('keydown',ev=>{
+  if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();onMachineFaceClick();}
 });
 
 initThumbs();renderCoordLabels();buildFloorButtons();updateKeypadDisplay();setCredit(0);
