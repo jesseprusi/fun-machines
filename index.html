@@ -68,6 +68,19 @@
         </div>
       </div>
     </button>
+    <button class="card-btn" onclick="openRocket()">
+      <div class="card-title">Rocket Ship</div>
+      <div class="card-asset rocket-card-asset" aria-hidden="true">
+        <div class="rocket-card-scene">
+          <div class="rocket-card-ship">
+            <span class="rocket-card-window"></span>
+            <span class="rocket-card-fin left"></span>
+            <span class="rocket-card-fin right"></span>
+            <span class="rocket-card-flame"></span>
+          </div>
+        </div>
+      </div>
+    </button>
   </div>
 </section>
 
@@ -178,6 +191,29 @@
         </div>
         <div class="big-wheel-control-note">Drag the wheel or press SPIN</div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="rocketScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Rocket Ship</h1><div style="width:54px"></div></div>
+  <div class="rocket-page">
+    <div class="rocket-controls">
+      <div class="rocket-control-title">MISSION CONTROL</div>
+      <div id="rocketCountdown" class="rocket-countdown" aria-live="assertive">READY</div>
+      <button id="rocketStartButton" class="rocket-start-btn" type="button" onclick="startRocketCountdown()">Start Count Down</button>
+    </div>
+    <div class="rocket-launch-stage" role="img" aria-label="Rocket ship waiting on the launch pad">
+      <div class="rocket-stars" aria-hidden="true"></div>
+      <div id="rocketShip" class="rocket-ship" aria-hidden="true">
+        <span class="rocket-window"></span>
+        <span class="rocket-fin left"></span>
+        <span class="rocket-fin right"></span>
+        <span class="rocket-nozzle"></span>
+        <span class="rocket-flame"></span>
+      </div>
+      <div class="rocket-launch-pad" aria-hidden="true"></div>
+      <div class="rocket-smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
   </div>
 </section>

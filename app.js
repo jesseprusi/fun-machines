@@ -51,12 +51,13 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
   if(activeId==='wheelScreen' && id!=='wheelScreen') abortWheel();
   if(activeId==='bigWheelScreen' && id!=='bigWheelScreen') abortBigWheel();
+  if(activeId==='rocketScreen' && id!=='rocketScreen') abortRocket();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -810,6 +811,62 @@ function finishBigWheel(value){
   }
   clearTimeout(bigWheelResultTimer);
   bigWheelResultTimer=setTimeout(()=>document.getElementById('bigWheelDisplay')?.classList.remove('hit','jackpot'),2100);
+}
+
+// Rocket Ship
+let rocketRunId=0;
+let rocketCounting=false;
+
+function resetRocket(){
+  rocketRunId++;
+  rocketCounting=false;
+  document.getElementById('rocketShip')?.classList.remove('launched');
+  const display=document.getElementById('rocketCountdown');
+  if(display){display.textContent='READY';display.classList.remove('liftoff','message');}
+  const button=document.getElementById('rocketStartButton');
+  if(button){button.disabled=false;button.textContent='Start Count Down';}
+}
+function abortRocket(){
+  resetRocket();
+  stopAllSounds();
+}
+function openRocket(){
+  resetRocket();
+  showScreen('rocketScreen');
+}
+async function startRocketCountdown(){
+  if(rocketCounting)return;
+  rocketCounting=true;
+  const run=++rocketRunId;
+  const alive=()=>run===rocketRunId;
+  const display=document.getElementById('rocketCountdown');
+  const button=document.getElementById('rocketStartButton');
+  const rocket=document.getElementById('rocketShip');
+  if(button){button.disabled=true;button.textContent='Counting Down…';}
+  if(display)display.classList.remove('liftoff','message');
+  rocket?.classList.remove('launched');
+  if(rocket)void rocket.offsetWidth;
+
+  for(let number=10;number>=1;number--){
+    if(!alive())return;
+    if(display)display.textContent=String(number);
+    tone(number<=3?980:680,.12,'square',number<=3?.075:.045);
+    speak(String(number));
+    await sleep(1000);
+  }
+  if(!alive())return;
+  if(display){display.textContent='BLAST OFF!';display.classList.add('liftoff','message');}
+  rocket?.classList.add('launched');
+  tone(120,1.1,'sawtooth',.055);
+  tone(185,1.35,'sawtooth',.04,.08);
+  ding();
+  speak('Blast off!');
+
+  await sleep(3600);
+  if(!alive())return;
+  rocketCounting=false;
+  if(display){display.textContent='LAUNCHED!';display.classList.remove('liftoff');display.classList.add('message');}
+  if(button){button.disabled=false;button.textContent='Launch Again';}
 }
 
 // Security alarm keypad
