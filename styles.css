@@ -675,19 +675,6 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
   overflow:hidden;
 }
 .big-wheel-left-deck,.big-wheel-controls{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;min-width:0;}
-.big-wheel-show-badge{
-  width:min(210px,100%);aspect-ratio:1.15/1;
-  border-radius:28px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  color:white;
-  background:linear-gradient(145deg,#ed3b27,#ad1513);
-  border:7px solid #efb83b;
-  box-shadow:0 8px 16px rgba(0,0,0,.3),inset 0 0 0 3px rgba(255,255,255,.22);
-  transform:rotate(-2deg);
-  text-shadow:0 3px 0 rgba(0,0,0,.35);
-}
-.big-wheel-show-badge span{font:900 clamp(28px,4vw,52px)/.9 Arial Black,Arial,sans-serif;letter-spacing:1px;}
-.big-wheel-show-badge strong{font:900 clamp(24px,3.4vw,44px)/1 Arial Black,Arial,sans-serif;color:#ffe066;}
 .big-wheel-machine{height:100%;min-height:0;display:grid;place-items:center;}
 .big-wheel-frame{
   position:relative;
@@ -789,6 +776,5 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
   .big-wheel-frame{height:470px;width:330px;min-width:0;min-height:0;}
   .big-wheel-edge-panel{height:82px;font-size:48px;}
   .big-wheel-spin-btn{width:150px;min-height:80px;font-size:25px;}
-  .big-wheel-show-badge{width:160px;}
   .big-wheel-score{min-height:78px;font-size:50px;}
 }
