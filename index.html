@@ -107,6 +107,19 @@
         </div>
       </div>
     </button>
+    <button class="card-btn" onclick="openRace()">
+      <div class="card-title">Race</div>
+      <div class="card-asset race-card-asset" aria-hidden="true">
+        <div class="race-card-preview">
+          <span class="race-card-finish"></span>
+          <i style="--lane:0;--x:58%;--color:#ef4444">🐎</i>
+          <i style="--lane:1;--x:38%;--color:#3b82f6">🦋</i>
+          <i style="--lane:2;--x:68%;--color:#16a34a">🥤</i>
+          <i style="--lane:3;--x:46%;--color:#f59e0b">🐾</i>
+          <i style="--lane:4;--x:76%;--color:#8b5cf6">🎤</i>
+        </div>
+      </div>
+    </button>
   </div>
 </section>
 
@@ -284,6 +297,26 @@
         <span class="cliffhanger-leg left"></span><span class="cliffhanger-leg right"></span>
       </div>
       <div class="cliffhanger-ground" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<section id="raceScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Race</h1><div style="width:54px"></div></div>
+  <div class="race-page">
+    <div class="race-category-bar" role="toolbar" aria-label="Race categories">
+      <button class="race-category-btn active" type="button" data-race-category="horses" aria-label="Horses" aria-pressed="true" onclick="selectRaceCategory('horses')"><img src="./assets/race/horse-gold.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="butterflies" aria-label="Butterflies" aria-pressed="false" onclick="selectRaceCategory('butterflies')"><img src="./assets/race/butterfly-monarch.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="popMachines" aria-label="Pop Machines" aria-pressed="false" onclick="selectRaceCategory('popMachines')"><img src="./assets/race/machine-coke.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="pawPatrol" aria-label="Paw Patrol" aria-pressed="false" onclick="selectRaceCategory('pawPatrol')"><img src="./assets/race/paw-chase.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="gameShowHosts" aria-label="Game Show Hosts" aria-pressed="false" onclick="selectRaceCategory('gameShowHosts')"><img src="./assets/race/host-drew-close.jpg" alt=""></button>
+    </div>
+    <div class="race-arena">
+      <div class="race-scoreboard">
+        <button id="raceStartButton" class="race-start-btn" type="button" onclick="startRace()">Start Race</button>
+      </div>
+      <div id="raceTrack" class="race-track" aria-label="Five-lane race track"></div>
+      <div id="raceStatus" class="race-status" aria-live="polite">Horses are ready!</div>
     </div>
   </div>
 </section>

@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -51,7 +51,7 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
@@ -60,6 +60,7 @@ function showScreen(id){
   if(activeId==='rocketScreen' && id!=='rocketScreen') abortRocket();
   if(activeId==='plinkoScreen' && id!=='plinkoScreen') abortPlinko();
   if(activeId==='cliffhangerScreen' && id!=='cliffhangerScreen') abortCliffhanger();
+  if(activeId==='raceScreen' && id!=='raceScreen') abortRace();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -113,6 +114,33 @@ function speak(text){
     if(preferredVoice) u.voice=preferredVoice;
     synth.speak(u);
   }catch(e){}
+}
+function announceRaceStart(onComplete){
+  let completed=false;
+  let fallbackTimer=null;
+  const complete=()=>{
+    if(completed)return;
+    completed=true;
+    clearTimeout(fallbackTimer);
+    onComplete();
+  };
+  try{
+    const synth=window.speechSynthesis;
+    if(!synth){complete();return;}
+    synth.cancel();
+    if(!preferredVoice)preferredVoice=choosePreferredVoice();
+    const utterance=new SpeechSynthesisUtterance('On your marks. Get set. Go!');
+    utterance.lang=preferredVoice?.lang||'en-US';
+    utterance.rate=.84;
+    utterance.pitch=.92;
+    utterance.volume=1;
+    if(preferredVoice)utterance.voice=preferredVoice;
+    utterance.onend=complete;
+    utterance.onerror=complete;
+    fallbackTimer=setTimeout(complete,4200);
+    raceTimers.push(fallbackTimer);
+    synth.speak(utterance);
+  }catch(e){complete();}
 }
 try{window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{preferredVoice=choosePreferredVoice();});}catch(e){}
 function stopAllSounds(){
@@ -1221,6 +1249,200 @@ function fallCliffhanger(){
   setCliffhangerButton('Oh no!',false,true);
   setCliffhangerLabel('The hiker is falling off the cliff');
   cliffhangerResetTimer=setTimeout(resetCliffhanger,1450);
+}
+
+// Race
+const RACE_CATEGORIES={
+  horses:{
+    label:'Horses',
+    competitors:[
+      {name:'Midnight',image:'assets/race/horse-black.jpg',kind:'animal'},
+      {name:'Snowball',image:'assets/race/horse-white.jpg',kind:'animal'},
+      {name:'Goldie',image:'assets/race/horse-gold.jpg',kind:'animal',flip:true},
+      {name:'Chestnut',image:'assets/race/horse-chestnut.jpg',kind:'animal',flip:true},
+      {name:'Patches',image:'assets/race/horse-paint.jpg',kind:'animal'}
+    ]
+  },
+  butterflies:{
+    label:'Butterflies',
+    competitors:[
+      {name:'Monarch',image:'assets/race/butterfly-monarch.jpg',kind:'animal'},
+      {name:'Karner Blue',image:'assets/race/butterfly-karner-blue.jpg',kind:'animal'},
+      {name:'Swallowtail',image:'assets/race/butterfly-swallowtail.jpg',kind:'animal'},
+      {name:'Painted Lady',image:'assets/race/butterfly-painted-lady.jpg',kind:'animal'},
+      {name:'Cabbage White',image:'assets/race/butterfly-white.jpg',kind:'animal'}
+    ]
+  },
+  popMachines:{
+    label:'Pop Machines',
+    competitors:[
+      {name:'Coke',image:'assets/race/machine-coke.jpg',kind:'machine'},
+      {name:'Pepsi',image:'assets/race/machine-pepsi.jpg',kind:'machine'},
+      {name:'7UP',image:'assets/race/machine-7up.jpg',kind:'machine'},
+      {name:'Aquafina',image:'assets/race/machine-aquafina.jpg',kind:'machine'},
+      {name:'Dr Pepper',image:'assets/race/machine-drpepper.jpg',kind:'machine'}
+    ]
+  },
+  pawPatrol:{
+    label:'Paw Patrol',
+    competitors:[
+      {name:'Chase',image:'assets/race/paw-chase.jpg',kind:'character'},
+      {name:'Marshall',image:'assets/race/paw-marshall.jpg',kind:'character'},
+      {name:'Zuma',image:'assets/race/paw-zuma.jpg',kind:'character'},
+      {name:'Skye',image:'assets/race/paw-skye.jpg',kind:'character'},
+      {name:'Ryder',image:'assets/race/paw-ryder.jpg',kind:'character'}
+    ]
+  },
+  gameShowHosts:{
+    label:'Game Show Hosts',
+    competitors:[
+      {name:'Drew Carey',image:'assets/race/host-drew-close.jpg',kind:'portrait'},
+      {name:'Pat Sajak',image:'assets/race/host-pat-close.jpg',kind:'portrait'},
+      {name:'Vanna White',image:'assets/race/host-vanna-close.jpg',kind:'portrait'},
+      {name:'Ryan Seacrest',image:'assets/race/host-ryan-close.jpg',kind:'portrait'},
+      {name:'Ellen DeGeneres',image:'assets/race/host-ellen-close.jpg',kind:'portrait'}
+    ]
+  }
+};
+let raceCategory='horses';
+let raceRunning=false;
+let raceTimers=[];
+
+function clearRaceTimers(){
+  raceTimers.forEach(clearTimeout);
+  raceTimers=[];
+}
+function raceStatusText(text){
+  const status=document.getElementById('raceStatus');
+  if(status)status.textContent=text;
+}
+function renderRaceCompetitors(){
+  const track=document.getElementById('raceTrack');
+  const category=RACE_CATEGORIES[raceCategory];
+  if(!track||!category)return;
+  track.classList.remove('running','finished');
+  track.innerHTML=category.competitors.map((competitor,index)=>`
+    <div class="race-lane" data-lane="${index+1}">
+      <span class="race-lane-number" aria-hidden="true">${index+1}</span>
+      <div class="race-runner" data-race-runner="${index}" style="--lane-color:${['#ef4444','#3b82f6','#22a65a','#f59e0b','#8b5cf6'][index]}">
+        <span class="race-runner-picture ${competitor.kind}${competitor.flip?' flipped':''}"><img src="${competitor.image}" alt=""></span>
+        <span class="race-runner-name">${competitor.name}</span>
+        <span class="race-place-badge"></span>
+      </div>
+      <span class="race-finish-line" aria-hidden="true"></span>
+    </div>`).join('');
+  track.setAttribute('aria-label',`Five-lane ${category.label.toLowerCase()} race track`);
+}
+function selectRaceCategory(category,force=false){
+  if(raceRunning&&!force)return;
+  if(!RACE_CATEGORIES[category])return;
+  raceCategory=category;
+  document.querySelectorAll('.race-category-btn').forEach(button=>{
+    const active=button.dataset.raceCategory===category;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  renderRaceCompetitors();
+  raceStatusText(`${RACE_CATEGORIES[category].label} are ready!`);
+  const start=document.getElementById('raceStartButton');
+  if(start){start.textContent='Start Race';start.disabled=false;}
+}
+function abortRace(){
+  clearRaceTimers();
+  raceRunning=false;
+  document.querySelectorAll('.race-category-btn').forEach(button=>button.disabled=false);
+  selectRaceCategory(raceCategory,true);
+}
+function openRace(){
+  abortRace();
+  showScreen('raceScreen');
+}
+function startRace(){
+  if(raceRunning)return;
+  const category=RACE_CATEGORIES[raceCategory];
+  const track=document.getElementById('raceTrack');
+  const runners=[...document.querySelectorAll('[data-race-runner]')];
+  const start=document.getElementById('raceStartButton');
+  if(!category||!track||runners.length!==5||!start)return;
+
+  const replaying=track.classList.contains('running')||start.textContent==='Race Again';
+  clearRaceTimers();
+  raceRunning=true;
+  start.disabled=true;
+  start.textContent=replaying?'Resetting…':'Get Ready…';
+  document.querySelectorAll('.race-category-btn').forEach(button=>button.disabled=true);
+  track.classList.add('resetting');
+  track.classList.remove('running','finished');
+  runners.forEach(runner=>{
+    runner.classList.remove('winner','place-1','place-2','place-3');
+    const badge=runner.querySelector('.race-place-badge');
+    if(badge){badge.textContent='';badge.removeAttribute('aria-label');}
+  });
+  if(replaying)raceStatusText('Back to the starting line…');
+  void track.offsetWidth;
+
+  const beginRace=()=>{
+    if(!raceRunning)return;
+    const winnerIndex=Math.floor(Math.random()*runners.length);
+    const winnerDuration=5200+Math.random()*400;
+    const trailingOrder=runners
+      .map((_,index)=>index)
+      .filter(index=>index!==winnerIndex)
+      .sort(()=>Math.random()-.5);
+    const trailingDurations=new Map(trailingOrder.map((index,place)=>[
+      index,
+      winnerDuration+(place+1)*1000+Math.random()*220
+    ]));
+    const durations=runners.map((runner,index)=>{
+      const duration=index===winnerIndex?winnerDuration:trailingDurations.get(index);
+      runner.style.setProperty('--race-duration',`${Math.round(duration)}ms`);
+      return duration;
+    });
+    const podium=durations
+      .map((duration,index)=>({duration,index}))
+      .sort((a,b)=>a.duration-b.duration)
+      .slice(0,3);
+    start.textContent='Get Ready…';
+    raceStatusText('On your marks… Get set…');
+
+    announceRaceStart(()=>{
+      if(!raceRunning)return;
+      track.classList.remove('resetting');
+      void track.offsetWidth;
+      start.textContent='Racing…';
+      raceStatusText('GO!');
+      tone(880,.18,'square',.05);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>track.classList.add('running')));
+
+      podium.forEach((result,place)=>{
+        raceTimers.push(setTimeout(()=>{
+          const competitor=category.competitors[result.index];
+          const ordinal=['1st','2nd','3rd'][place];
+          const runner=runners[result.index];
+          runner?.classList.add(`place-${place+1}`);
+          const badge=runner?.querySelector('.race-place-badge');
+          if(badge){badge.textContent=ordinal;badge.setAttribute('aria-label',`${competitor.name} finished ${ordinal}`);}
+          if(place===0){
+            runner?.classList.add('winner');
+            track.classList.add('finished');
+            tone(1046,.16,'sine',.08);tone(1318,.2,'sine',.08,.14);tone(1568,.3,'sine',.08,.31);
+          }else{
+            tone(place===1?784:659,.2,'sine',.055);
+          }
+        },result.duration));
+      });
+
+      raceTimers.push(setTimeout(()=>{
+        raceRunning=false;
+        start.disabled=false;
+        start.textContent='Race Again';
+        raceStatusText('Race complete!');
+        document.querySelectorAll('.race-category-btn').forEach(button=>button.disabled=false);
+      },Math.max(...durations)+180));
+    });
+  };
+
+  beginRace();
 }
 
 // Security alarm keypad

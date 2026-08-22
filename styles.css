@@ -590,7 +590,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
 }
 
 
-/* Nine-activity, four-column home screen */
+/* Ten-activity, four-column home screen */
 @media (min-width:901px){
   #mainScreen{overflow:hidden;}
   #mainScreen .card-grid{
@@ -614,6 +614,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
   #mainScreen .rocket-card-scene{width:min(150px,82%);height:min(158px,100%);min-height:100px;}
   #mainScreen .plinko-card-board{width:min(160px,84%);height:min(158px,100%);min-height:100px;}
   #mainScreen .cliffhanger-card-scene{width:min(185px,90%);height:min(154px,100%);min-height:100px;}
+  #mainScreen .race-card-preview{width:min(190px,92%);height:min(154px,100%);min-height:100px;}
 }
 
 /* 0.3.0 — edge-on Big Wheel presentation */
@@ -1131,4 +1132,92 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
   .cliffhanger-control-title{font-size:36px;}
   .cliffhanger-start-btn{min-height:66px;font-size:22px;}
   .cliffhanger-stage{min-height:410px;}
+}
+
+/* Race */
+.race-card-asset{display:grid;place-items:center;min-height:0;}
+.race-card-preview{
+  position:relative;width:min(250px,94%);height:min(210px,100%);min-height:120px;overflow:hidden;
+  border:5px solid #fff;border-radius:20px;
+  background:repeating-linear-gradient(to bottom,#dff4dd 0,#dff4dd 19.5%,#fff 19.5%,#fff 20%);
+  box-shadow:0 8px 16px rgba(0,0,0,.2),inset 0 0 0 3px rgba(68,118,58,.18);
+}
+.race-card-preview::before{content:"START";position:absolute;left:7px;top:5px;font-size:8px;font-weight:1000;color:#315a32;writing-mode:vertical-rl;}
+.race-card-finish{position:absolute;right:10%;top:0;bottom:0;width:10px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0/10px 10px;}
+.race-card-preview i{
+  position:absolute;left:var(--x);top:calc(8% + var(--lane)*19%);font-style:normal;font-size:24px;
+  transform:translateX(-50%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));
+}
+
+.race-page{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:0 8px 12px;}
+.race-category-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;}
+.race-category-btn{
+  height:66px;min-width:0;padding:5px;border:3px solid transparent;border-radius:15px;background:#fff;color:#29445a;
+  box-shadow:0 5px 11px rgba(30,60,90,.15);cursor:pointer;overflow:hidden;
+}
+.race-category-btn img{display:block;width:100%;height:100%;border-radius:9px;object-fit:contain;background:#fff;}
+.race-category-btn[data-race-category="horses"] img,.race-runner-picture.flipped img{transform:scaleX(-1);}
+.race-category-btn.active{border-color:#2869c7;background:#e9f3ff;color:#164f9f;box-shadow:0 5px 11px rgba(30,60,90,.15),inset 0 0 0 2px #fff;}
+.race-category-btn:disabled{cursor:not-allowed;opacity:.58;}
+.race-arena{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:24px;background:#fff;box-shadow:var(--shadow);}
+.race-scoreboard{display:flex;align-items:center;justify-content:center;gap:14px;}
+.race-status{flex:none;min-width:0;padding:10px 16px;border:4px solid #f2c342;border-radius:14px;background:#153f77;color:#fff;text-align:center;font-size:clamp(18px,2.4vw,28px);font-weight:1000;letter-spacing:.3px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.12);}
+.race-start-btn{
+  flex:0 0 min(220px,28vw);min-height:58px;padding:8px 18px;border:4px solid #dbe6da;border-radius:17px;
+  background:linear-gradient(#58cf67,#228b3a);color:#fff;box-shadow:0 6px 0 #17642a,0 9px 15px rgba(0,0,0,.18);font-size:clamp(17px,2vw,23px);font-weight:1000;cursor:pointer;
+}
+.race-start-btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #17642a,0 4px 8px rgba(0,0,0,.17);}
+.race-start-btn:disabled{cursor:wait;filter:saturate(.55);opacity:.78;}
+.race-track{flex:1;min-height:390px;display:grid;grid-template-rows:repeat(5,minmax(70px,1fr));overflow:hidden;border:5px solid #76905c;border-radius:19px;background:#e4f2d7;}
+.race-lane{position:relative;min-width:0;overflow:hidden;border-bottom:3px dashed rgba(255,255,255,.96);background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(69,127,48,.08));}
+.race-lane:last-child{border-bottom:0;}
+.race-lane-number{position:absolute;z-index:1;left:5px;top:50%;transform:translateY(-50%);width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#315f30;color:#fff;font-size:12px;font-weight:1000;box-shadow:0 2px 4px rgba(0,0,0,.22);}
+.race-finish-line{position:absolute;z-index:2;right:72px;top:0;bottom:0;width:18px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0/18px 18px;box-shadow:0 0 0 2px rgba(0,0,0,.18);}
+.race-runner{
+  position:absolute;z-index:4;left:34px;top:50%;width:120px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  transform:translateY(-50%);transition:left var(--race-duration,5s) linear;will-change:left;
+}
+.race-track.resetting .race-runner{transition:none!important;}
+.race-track.running .race-runner{left:calc(100% - 137px);}
+.race-runner-picture{display:block;width:72px;height:54px;overflow:hidden;border:3px solid #fff;border-radius:13px;background:#f7f7f3;box-shadow:0 3px 7px rgba(0,0,0,.28);transition:transform .18s,box-shadow .18s;}
+.race-runner-picture img{display:block;width:100%;height:100%;object-fit:cover;}
+.race-runner-picture.machine{height:62px;border-radius:9px;background:#fff;}
+.race-runner-picture.machine img{object-fit:contain;}
+.race-runner-picture.character{height:60px;background:#ddecf8;}
+.race-runner-picture.portrait{width:58px;height:58px;border-radius:50%;}
+.race-runner-name{max-width:120px;padding:2px 6px;border-radius:8px;background:var(--lane-color);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1.15;font-weight:1000;text-shadow:0 1px 1px rgba(0,0,0,.3);box-shadow:0 2px 4px rgba(0,0,0,.18);}
+.race-place-badge{
+  position:absolute;z-index:8;right:-5px;top:2px;min-width:42px;padding:7px 6px;border:3px solid #fff;border-radius:50%;
+  color:#fff;text-align:center;font-size:15px;line-height:1;font-weight:1000;text-shadow:0 1px 2px rgba(0,0,0,.35);
+  box-shadow:0 4px 9px rgba(0,0,0,.3);opacity:0;transform:scale(.3) rotate(-18deg);transition:opacity .18s,transform .25s cubic-bezier(.2,1.5,.45,1);
+}
+.race-runner.place-1 .race-place-badge{background:#e2ae05;opacity:1;transform:scale(1) rotate(5deg);}
+.race-runner.place-2 .race-place-badge{background:#8c9baa;opacity:1;transform:scale(1) rotate(-4deg);}
+.race-runner.place-3 .race-place-badge{background:#b96f35;opacity:1;transform:scale(1) rotate(4deg);}
+.race-track.running:not(.finished) .race-runner-picture{animation:raceBounce .34s ease-in-out infinite alternate;}
+.race-runner.winner .race-runner-picture{transform:scale(1.2) rotate(-4deg);box-shadow:0 0 0 5px #ffe25a,0 0 24px #ffca22;}
+.race-runner.winner .race-runner-name{background:#e0aa00;color:#fffbe8;}
+.race-runner.place-2 .race-runner-picture{box-shadow:0 0 0 5px #d8dee6,0 0 18px #9daaba;}
+.race-runner.place-3 .race-runner-picture{box-shadow:0 0 0 5px #c98750,0 0 18px #9c5d2d;}
+@keyframes raceBounce{to{transform:translateY(-5px) rotate(2deg)}}
+@media(max-width:900px){
+  .race-page{overflow:auto;min-height:0;}
+  .race-category-bar{grid-template-columns:repeat(5,minmax(0,1fr));}
+  .race-category-btn{height:58px;padding:4px;}
+  .race-track{min-height:350px;}
+  .race-runner-picture{width:60px;height:46px;}
+  .race-runner-picture.machine,.race-runner-picture.character{height:52px;}
+  .race-runner-picture.portrait{width:52px;height:52px;}
+}
+@media(max-height:650px) and (min-width:901px){
+  .race-page{gap:7px;padding-bottom:6px;}
+  .race-category-bar{gap:6px;}
+  .race-category-btn{height:46px;min-height:0;padding:3px;}
+  .race-arena{gap:6px;padding:8px;}
+  .race-status{padding:5px 10px;font-size:19px;}
+  .race-start-btn{min-height:43px;font-size:17px;box-shadow:0 4px 0 #17642a,0 6px 10px rgba(0,0,0,.18);}
+  .race-track{min-height:350px;grid-template-rows:repeat(5,minmax(58px,1fr));}
+  .race-runner-picture{width:60px;height:43px;}
+  .race-runner-picture.machine,.race-runner-picture.character{height:49px;}
+  .race-runner-picture.portrait{width:48px;height:48px;}
 }
