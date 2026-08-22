@@ -81,6 +81,18 @@
         </div>
       </div>
     </button>
+    <button class="card-btn" onclick="openPlinko()">
+      <div class="card-title">Plinko</div>
+      <div class="card-asset plinko-card-asset" aria-hidden="true">
+        <div class="plinko-card-board">
+          <span class="plinko-card-chip"></span>
+          <span class="plinko-card-peg p1"></span><span class="plinko-card-peg p2"></span><span class="plinko-card-peg p3"></span>
+          <span class="plinko-card-peg p4"></span><span class="plinko-card-peg p5"></span><span class="plinko-card-peg p6"></span>
+          <span class="plinko-card-peg p7"></span><span class="plinko-card-peg p8"></span><span class="plinko-card-peg p9"></span>
+          <div class="plinko-card-slots"><i>$</i><i>0</i><i>$</i><i>★</i><i>$</i></div>
+        </div>
+      </div>
+    </button>
   </div>
 </section>
 
@@ -217,6 +229,33 @@
     </div>
   </div>
 </section>
+
+<section id="plinkoScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Plinko</h1><div style="width:54px"></div></div>
+  <div class="plinko-page">
+    <div class="plinko-controls">
+      <div class="plinko-control-title">PLINKO</div>
+      <div id="plinkoTotal" class="plinko-total-box" aria-live="polite">TOTAL $0</div>
+    </div>
+    <div class="plinko-board-stage">
+      <div id="plinkoBoard" class="plinko-board" role="img" aria-label="Plinko peg board with nine prize slots">
+        <div id="plinkoDropZones" class="plinko-drop-zones" aria-hidden="true"></div>
+        <div id="plinkoPegs" class="plinko-pegs" aria-hidden="true"></div>
+        <div id="plinkoChip" class="plinko-chip" aria-hidden="true"></div>
+        <div id="plinkoSlots" class="plinko-slots" aria-hidden="true"></div>
+      </div>
+      <div id="plinkoChipRack" class="plinko-chip-rack" aria-label="Five Plinko chips"></div>
+    </div>
+  </div>
+</section>
+
+<div id="plinkoGameOver" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="plinkoGameOverTitle">
+  <div class="plinko-game-over-panel">
+    <h2 id="plinkoGameOverTitle">All chips dropped!</h2>
+    <div id="plinkoFinalTotal" class="plinko-final-total">Total: $0</div>
+    <button id="plinkoPlayAgainButton" class="plinko-play-again-btn" type="button" onclick="playPlinkoAgain()">Play Again</button>
+  </div>
+</div>
 
 <div id="wheelResultPopup" class="wheel-result-backdrop" role="dialog" aria-modal="true" aria-labelledby="wheelResultText" onclick="closeWheelResult()">
   <div class="wheel-result-panel" onclick="event.stopPropagation()">

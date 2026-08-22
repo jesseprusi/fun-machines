@@ -51,13 +51,14 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
   if(activeId==='wheelScreen' && id!=='wheelScreen') abortWheel();
   if(activeId==='bigWheelScreen' && id!=='bigWheelScreen') abortBigWheel();
   if(activeId==='rocketScreen' && id!=='rocketScreen') abortRocket();
+  if(activeId==='plinkoScreen' && id!=='plinkoScreen') abortPlinko();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -869,6 +870,229 @@ async function startRocketCountdown(){
   if(button){button.disabled=false;button.textContent='Launch Again';}
 }
 
+// Plinko
+const PLINKO_VALUES=[100,500,1000,0,10000,0,1000,500,100];
+let plinkoBuilt=false;
+let plinkoRunId=0;
+let plinkoDropping=false;
+let plinkoChipsRemaining=5;
+let plinkoTotal=0;
+
+function formatPlinkoValue(value){return `$${value.toLocaleString('en-US')}`;}
+function ensurePlinkoBuilt(){
+  if(plinkoBuilt)return;
+  plinkoBuilt=true;
+  const pegs=document.getElementById('plinkoPegs');
+  const slots=document.getElementById('plinkoSlots');
+  const dropZones=document.getElementById('plinkoDropZones');
+  if(dropZones){
+    for(let column=0;column<PLINKO_VALUES.length;column++){
+      const zone=document.createElement('i');
+      zone.textContent='▼';
+      dropZones.appendChild(zone);
+    }
+  }
+  if(pegs){
+    for(let row=0;row<8;row++){
+      const count=row%2===0?8:9;
+      for(let column=0;column<count;column++){
+        const peg=document.createElement('i');
+        peg.className='plinko-peg';
+        peg.style.left=row%2===0
+          ?`${(column+1)*(100/PLINKO_VALUES.length)}%`
+          :`${(column+.5)*(100/PLINKO_VALUES.length)}%`;
+        peg.style.top=`${19+row*8.2}%`;
+        pegs.appendChild(peg);
+      }
+    }
+  }
+  if(slots){
+    PLINKO_VALUES.forEach((value,index)=>{
+      const slot=document.createElement('div');
+      slot.className='plinko-slot';
+      slot.dataset.index=String(index);
+      slot.textContent=formatPlinkoValue(value);
+      slots.appendChild(slot);
+    });
+  }
+}
+function renderPlinkoChipRack(){
+  const rack=document.getElementById('plinkoChipRack');
+  if(!rack)return;
+  rack.innerHTML='';
+  for(let index=0;index<5;index++){
+    const chip=document.createElement('button');
+    chip.className='plinko-rack-chip chip-red';
+    chip.type='button';
+    chip.dataset.chip=String(index+1);
+    chip.setAttribute('aria-label',`Plinko chip ${index+1}. Drag to choose a starting column, or press to start in the center.`);
+    attachPlinkoChipDrag(chip);
+    rack.appendChild(chip);
+  }
+}
+function plinkoDropColumn(x,y){
+  const board=document.getElementById('plinkoBoard');
+  if(!board)return null;
+  const rect=board.getBoundingClientRect();
+  if(x<rect.left||x>rect.right||y<rect.top||y>rect.top+rect.height*.145)return null;
+  return Math.max(0,Math.min(PLINKO_VALUES.length-1,Math.floor(((x-rect.left)/rect.width)*PLINKO_VALUES.length)));
+}
+function attachPlinkoChipDrag(button){
+  button.addEventListener('pointerdown',ev=>{
+    if(plinkoDropping||button.classList.contains('used'))return;
+    if(ev.button!==undefined&&ev.button!==0)return;
+    ev.preventDefault();
+    const board=document.getElementById('plinkoBoard');
+    const ghost=button.cloneNode(true);
+    ghost.classList.add('plinko-chip-ghost');
+    ghost.removeAttribute('aria-label');
+    document.body.appendChild(ghost);
+    board?.classList.add('drag-ready');
+    const move=(x,y)=>{
+      ghost.style.left=`${x}px`;
+      ghost.style.top=`${y}px`;
+      const column=plinkoDropColumn(x,y);
+      board?.classList.toggle('drop-active',column!==null);
+      document.querySelectorAll('#plinkoDropZones i').forEach((zone,index)=>zone.classList.toggle('active',index===column));
+    };
+    move(ev.clientX,ev.clientY);
+    const onMove=e=>{e.preventDefault();move(e.clientX,e.clientY);};
+    const cleanup=()=>{
+      document.removeEventListener('pointermove',onMove);
+      document.removeEventListener('pointerup',finish);
+      document.removeEventListener('pointercancel',cancel);
+      ghost.remove();
+      board?.classList.remove('drag-ready','drop-active');
+      document.querySelectorAll('#plinkoDropZones i.active').forEach(zone=>zone.classList.remove('active'));
+    };
+    const finish=e=>{
+      const column=plinkoDropColumn(e.clientX,e.clientY);
+      cleanup();
+      if(column!==null)dropPlinkoChip(column,button);
+    };
+    const cancel=()=>cleanup();
+    document.addEventListener('pointermove',onMove,{passive:false});
+    document.addEventListener('pointerup',finish,{once:true});
+    document.addEventListener('pointercancel',cancel,{once:true});
+  },{passive:false});
+  button.addEventListener('keydown',ev=>{
+    if((ev.key==='Enter'||ev.key===' ')&&!plinkoDropping&&!button.classList.contains('used')){
+      ev.preventDefault();
+      dropPlinkoChip(4,button);
+    }
+  });
+}
+function resetPlinko(){
+  plinkoRunId++;
+  plinkoDropping=false;
+  plinkoChipsRemaining=5;
+  plinkoTotal=0;
+  closePlinkoGameOver();
+  const chip=document.getElementById('plinkoChip');
+  if(chip){
+    chip.hidden=true;
+    chip.classList.remove('dropping');
+    chip.removeAttribute('style');
+  }
+  document.querySelectorAll('.plinko-slot.winner').forEach(slot=>slot.classList.remove('winner'));
+  const total=document.getElementById('plinkoTotal');
+  if(total)total.textContent='TOTAL $0';
+  renderPlinkoChipRack();
+}
+function abortPlinko(){
+  resetPlinko();
+  stopAllSounds();
+}
+function openPlinko(){
+  ensurePlinkoBuilt();
+  resetPlinko();
+  showScreen('plinkoScreen');
+}
+function closePlinkoGameOver(){
+  document.getElementById('plinkoGameOver')?.classList.remove('open');
+}
+function showPlinkoGameOver(){
+  const popup=document.getElementById('plinkoGameOver');
+  const total=document.getElementById('plinkoFinalTotal');
+  if(total)total.textContent=`Total: ${formatPlinkoValue(plinkoTotal)}`;
+  popup?.classList.add('open');
+  requestAnimationFrame(()=>document.getElementById('plinkoPlayAgainButton')?.focus());
+}
+function playPlinkoAgain(){
+  resetPlinko();
+  requestAnimationFrame(()=>document.querySelector('.plinko-rack-chip')?.focus());
+}
+async function dropPlinkoChip(startColumn,sourceChip){
+  if(plinkoDropping||plinkoChipsRemaining<=0)return;
+  ensurePlinkoBuilt();
+  plinkoDropping=true;
+  const run=++plinkoRunId;
+  const alive=()=>run===plinkoRunId;
+  const chip=document.getElementById('plinkoChip');
+  document.querySelectorAll('.plinko-slot.winner').forEach(slot=>slot.classList.remove('winner'));
+  sourceChip?.classList.add('used');
+  if(sourceChip)sourceChip.disabled=true;
+  plinkoChipsRemaining--;
+  if(!chip)return;
+  chip.hidden=false;
+  chip.classList.remove('dropping');
+  chip.classList.add('chip-red');
+  let lane=Math.max(0,Math.min(PLINKO_VALUES.length-1,startColumn))+.5;
+  chip.style.left=`${lane*(100/PLINKO_VALUES.length)}%`;
+  chip.style.top='7%';
+  chip.style.transform='translate(-50%,-50%) rotate(0deg)';
+  void chip.offsetWidth;
+  chip.classList.add('dropping');
+
+  for(let row=0;row<8;row++){
+    if(!alive())return;
+    if(row>0){
+      let direction=Math.random()>=.5?.5:-.5;
+      const min=row%2===1?1:.5;
+      const max=row%2===1?8:8.5;
+      if(lane+direction<min)direction=.5;
+      else if(lane+direction>max)direction=-.5;
+      lane+=direction;
+    }
+    chip.style.left=`${lane*(100/PLINKO_VALUES.length)}%`;
+    chip.style.top=`${19+row*8.2}%`;
+    chip.style.transform=`translate(-50%,-50%) rotate(${row%2===0?-16:16}deg)`;
+    await sleep(380);
+    if(!alive())return;
+    tone(955+row*35,.055,'square',.035);
+  }
+
+  let landingDirection=Math.random()>=.5?.5:-.5;
+  if(lane+landingDirection<.5)landingDirection=.5;
+  else if(lane+landingDirection>8.5)landingDirection=-.5;
+  lane+=landingDirection;
+  const column=Math.round(lane-.5);
+  chip.style.left=`${(column+.5)*(100/PLINKO_VALUES.length)}%`;
+  chip.style.top='87%';
+  chip.style.transform='translate(-50%,-50%) rotate(0deg)';
+  await sleep(520);
+  if(!alive())return;
+
+  const value=PLINKO_VALUES[column];
+  plinkoTotal+=value;
+  document.querySelector(`.plinko-slot[data-index="${column}"]`)?.classList.add('winner');
+  const total=document.getElementById('plinkoTotal');
+  if(total)total.textContent=`TOTAL ${formatPlinkoValue(plinkoTotal)}`;
+  plinkoDropping=false;
+  if(value===0){
+    tone(220,.2,'square',.05);tone(150,.28,'square',.045,.18);
+  }else{
+    ding();tone(1568,.18,'sine',.07,.22);
+    if(value===10000)setTimeout(()=>{if(alive())speak('Ten thousand dollars');},380);
+  }
+  if(plinkoChipsRemaining===0){
+    await sleep(850);
+    if(alive())showPlinkoGameOver();
+  }else{
+    document.querySelector('.plinko-rack-chip:not(.used)')?.focus();
+  }
+}
+
 // Security alarm keypad
 let alarmDigits='';
 let alarmAcceptTimer=null;
@@ -947,13 +1171,15 @@ document.addEventListener('keydown',ev=>{
   const bottle=document.getElementById('bottlePopup');
   const keypad=document.getElementById('keypadModal');
   const wheelResult=document.getElementById('wheelResultPopup');
-  const dialog=[bottle,keypad,wheelResult].find(el=>el?.classList.contains('open'));
+  const plinkoGameOver=document.getElementById('plinkoGameOver');
+  const dialog=[bottle,keypad,wheelResult,plinkoGameOver].find(el=>el?.classList.contains('open'));
   if(!dialog)return;
   if(ev.key==='Escape'){
     ev.preventDefault();
     if(dialog===bottle)closeBottlePopup();
     else if(dialog===keypad)closeKeypad();
-    else closeWheelResult();
+    else if(dialog===wheelResult)closeWheelResult();
+    else playPlinkoAgain();
   }else if(ev.key==='Tab'){
     trapDialogFocus(ev,dialog);
   }
