@@ -1,15 +1,13 @@
-# Fun Machines 0.3.0
+# Fun Machines 0.4.0-rc.1
 
 Fun Machines is a kid-friendly interactive web app designed primarily for landscape iPad use.
 
-## What's new in 0.3.0
+## Release candidate changes
 
-- Added a Security Keypad with a calculator-style numeric display, CLR and OK controls, keypad sounds, and keyboard support for desktop testing.
-- Added a Price Is Right-style Big Wheel simulation.
-- The Big Wheel is shown edge-on with vertically moving rectangular value panels that scale with position to simulate the curvature of a physical wheel.
-- Big Wheel supports vertical drag/swipe spinning, momentum, tick sounds, a SPIN button, a digital result display, and spoken results.
-- Main screen now uses a deliberate 3-column × 2-row layout for six activities.
-- Versioned CSS and JavaScript URLs improve update reliability for the iPad/PWA build.
+- Added a rocket launch activity with a spoken countdown and blast-off animation.
+- Added a five-chip Plinko game with draggable chips, staggered pegs, scoring, and replay.
+- Improved English voice selection for spoken results on iPad.
+- Improved PWA asset caching and interaction accessibility.
 
 ## Included activities
 
@@ -19,7 +17,9 @@ Fun Machines is a kid-friendly interactive web app designed primarily for landsc
 - Wheel of Fortune
 - Security Keypad
 - Big Wheel
+- Rocket Ship
+- Plinko
 
 ## Version
 
-`0.3.0`
+`0.4.0-rc.1`

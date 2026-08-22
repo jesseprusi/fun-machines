@@ -1,10 +1,13 @@
-const CACHE_NAME = 'fun-machines-0.3.0';
+const APP_VERSION = '0.4.0-rc.1';
+const IS_PREVIEW = new URL(self.registration.scope).pathname.includes('/rc/');
+const CACHE_PREFIX = IS_PREVIEW ? 'fm-preview-' : 'fun-machines-prod-';
+const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=0.3.0",
-  "./app.js?v=0.3.0",
+  "./styles.css?v=0.4.0-rc.1",
+  "./app.js?v=0.4.0-rc.1",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",
@@ -94,7 +97,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith('fun-machines-') && key !== CACHE_NAME)
+        keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
