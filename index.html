@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Fun Machines">
   <meta name="application-name" content="Fun Machines">
-  <meta name="fun-machines-version" content="0.4.0">
+  <meta name="fun-machines-version" content="0.5.0">
   <title>Fun Machines</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.4.0">
+  <link rel="stylesheet" href="./styles.css?v=0.5.0">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -90,6 +90,33 @@
           <span class="plinko-card-peg p4"></span><span class="plinko-card-peg p5"></span><span class="plinko-card-peg p6"></span>
           <span class="plinko-card-peg p7"></span><span class="plinko-card-peg p8"></span><span class="plinko-card-peg p9"></span>
           <div class="plinko-card-slots"><i>$</i><i>0</i><i>$</i><i>★</i><i>$</i></div>
+        </div>
+      </div>
+    </button>
+    <button class="card-btn" onclick="openCliffhanger()">
+      <div class="card-title">Cliffhanger</div>
+      <div class="card-asset cliffhanger-card-asset" aria-hidden="true">
+        <div class="cliffhanger-card-scene">
+          <div class="cliffhanger-card-mountain"></div>
+          <div class="cliffhanger-card-hiker">
+            <span class="cliffhanger-hat"></span><span class="cliffhanger-head"></span>
+            <span class="cliffhanger-pack"></span><span class="cliffhanger-body"></span>
+            <span class="cliffhanger-arm left"></span><span class="cliffhanger-arm right"></span>
+            <span class="cliffhanger-leg left"></span><span class="cliffhanger-leg right"></span>
+          </div>
+        </div>
+      </div>
+    </button>
+    <button class="card-btn" onclick="openRace()">
+      <div class="card-title">Race</div>
+      <div class="card-asset race-card-asset" aria-hidden="true">
+        <div class="race-card-preview">
+          <span class="race-card-finish"></span>
+          <i style="--lane:0;--x:58%;--color:#ef4444">🐎</i>
+          <i style="--lane:1;--x:38%;--color:#3b82f6">🦋</i>
+          <i style="--lane:2;--x:68%;--color:#16a34a">🥤</i>
+          <i style="--lane:3;--x:46%;--color:#f59e0b">🐾</i>
+          <i style="--lane:4;--x:76%;--color:#8b5cf6">🎤</i>
         </div>
       </div>
     </button>
@@ -249,6 +276,60 @@
   </div>
 </section>
 
+<section id="cliffhangerScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Cliffhanger</h1><div style="width:54px"></div></div>
+  <div class="cliffhanger-page">
+    <div class="cliffhanger-controls">
+      <div class="cliffhanger-control-title">CLIFFHANGER</div>
+      <audio id="cliffhangerAudio" src="./assets/Yodel.m4a" preload="auto" loop></audio>
+      <button id="cliffhangerStartButton" class="cliffhanger-start-btn" type="button" aria-pressed="false" onclick="toggleCliffhanger()">Start Climbing</button>
+    </div>
+    <div id="cliffhangerStage" class="cliffhanger-stage" role="img" aria-label="A hiker waiting at the bottom of a mountain incline">
+      <div class="cliffhanger-sun" aria-hidden="true"></div>
+      <div class="cliffhanger-cloud one" aria-hidden="true"></div>
+      <div class="cliffhanger-cloud two" aria-hidden="true"></div>
+      <div class="cliffhanger-mountain" aria-hidden="true"></div>
+      <div class="cliffhanger-snow" aria-hidden="true"></div>
+      <div id="cliffhangerHiker" class="cliffhanger-hiker" aria-hidden="true">
+        <span class="cliffhanger-hat"></span><span class="cliffhanger-head"></span>
+        <span class="cliffhanger-pack"></span><span class="cliffhanger-body"></span>
+        <span class="cliffhanger-arm left"></span><span class="cliffhanger-arm right"></span>
+        <span class="cliffhanger-leg left"></span><span class="cliffhanger-leg right"></span>
+      </div>
+      <div class="cliffhanger-ground" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<section id="raceScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Race</h1><div style="width:54px"></div></div>
+  <div class="race-page">
+    <div class="race-category-bar" role="toolbar" aria-label="Race categories">
+      <button class="race-category-btn active" type="button" data-race-category="horses" aria-label="Horses" aria-pressed="true" onclick="selectRaceCategory('horses')"><img src="./assets/race/horse-gold.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="butterflies" aria-label="Butterflies" aria-pressed="false" onclick="selectRaceCategory('butterflies')"><img src="./assets/race/butterfly-monarch.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="popMachines" aria-label="Pop Machines" aria-pressed="false" onclick="selectRaceCategory('popMachines')"><img src="./assets/race/machine-coke.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="pawPatrol" aria-label="Paw Patrol" aria-pressed="false" onclick="selectRaceCategory('pawPatrol')"><img src="./assets/race/paw-chase.jpg" alt=""></button>
+      <button class="race-category-btn" type="button" data-race-category="gameShowHosts" aria-label="Game Show Hosts" aria-pressed="false" onclick="selectRaceCategory('gameShowHosts')"><img src="./assets/race/host-drew-close.jpg" alt=""></button>
+    </div>
+    <div class="race-arena">
+      <div class="race-scoreboard">
+        <button id="raceStartButton" class="race-start-btn" type="button" onclick="startRace()">Start Race</button>
+      </div>
+      <div id="raceTrack" class="race-track" aria-label="Five-lane race track"></div>
+      <div id="raceStatus" class="race-status" aria-live="polite">Horses are ready!</div>
+    </div>
+  </div>
+</section>
+
+<div id="raceWinnerPopup" class="modal-backdrop race-winner-backdrop" role="dialog" aria-modal="true" aria-labelledby="raceWinnerTitle" onclick="closeRaceWinner()">
+  <div class="race-winner-panel" onclick="event.stopPropagation()">
+    <button id="raceWinnerCloseButton" class="race-winner-close" type="button" aria-label="Close winner popup" onclick="closeRaceWinner()">×</button>
+    <h2 id="raceWinnerTitle">Winner!</h2>
+    <img id="raceWinnerImage" class="race-winner-image" alt="">
+    <div id="raceWinnerName" class="race-winner-name"></div>
+  </div>
+</div>
+
 <div id="plinkoGameOver" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="plinkoGameOverTitle">
   <div class="plinko-game-over-panel">
     <h2 id="plinkoGameOverTitle">All chips dropped!</h2>
@@ -312,6 +393,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.4.0"></script>
+<script src="./app.js?v=0.5.0"></script>
 </body>
 </html>
