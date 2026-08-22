@@ -29,7 +29,6 @@ The Race activity uses locally optimized and cropped copies of the images below.
 ## Pop machines and PAW Patrol
 
 - **Coke and Pepsi:** optimized from the existing `coke_machine.png` and `pepsi_machine.png` project assets.
-- **7UP:** [auction listing photograph](https://www.icollector.com/Coin-Operated-7-UP-Vending-Machine-w-Key_i49756825).
-- **Aquafina:** [UsedVending listing photograph](https://www.usedvending.com/i/Vendo-720-Electrical-Canned-Soda-Cold-Drink-Vending-Machine-For-Sale-in-California-/CA-SO-312A4).
+- **7UP and Aquafina:** user-provided vending machine photographs, resized for the Race activity.
 - **Dr Pepper:** [source gallery](https://www.artofit.org/image-gallery/468655904983731309/dr-pepper-vending-machine/).
 - **PAW Patrol characters:** promotional character lineup sourced from the [PAW Patrol Wiki image](https://pawpatrol.fandom.com/wiki/File:1495267_497195400393956_1389236706_o.jpg). PAW Patrol names, characters, and artwork are trademarks and copyrighted material of their respective owners; the crops are used here for character identification.

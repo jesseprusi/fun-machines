@@ -6,8 +6,8 @@ const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=0.5.0-rc.1",
-  "./app.js?v=0.5.0-rc.1",
+  "./styles.css?v=0.5.0-rc.1-race-images",
+  "./app.js?v=0.5.0-rc.1-race-images",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",

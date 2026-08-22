@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0-rc.1">
+  <link rel="stylesheet" href="./styles.css?v=0.5.0-rc.1-race-images">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -321,6 +321,15 @@
   </div>
 </section>
 
+<div id="raceWinnerPopup" class="modal-backdrop race-winner-backdrop" role="dialog" aria-modal="true" aria-labelledby="raceWinnerTitle" onclick="closeRaceWinner()">
+  <div class="race-winner-panel" onclick="event.stopPropagation()">
+    <button id="raceWinnerCloseButton" class="race-winner-close" type="button" aria-label="Close winner popup" onclick="closeRaceWinner()">×</button>
+    <h2 id="raceWinnerTitle">Winner!</h2>
+    <img id="raceWinnerImage" class="race-winner-image" alt="">
+    <div id="raceWinnerName" class="race-winner-name"></div>
+  </div>
+</div>
+
 <div id="plinkoGameOver" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="plinkoGameOverTitle">
   <div class="plinko-game-over-panel">
     <h2 id="plinkoGameOverTitle">All chips dropped!</h2>
@@ -384,6 +393,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.5.0-rc.1"></script>
+<script src="./app.js?v=0.5.0-rc.1-race-images"></script>
 </body>
 </html>

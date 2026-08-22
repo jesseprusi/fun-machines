@@ -1307,6 +1307,7 @@ const RACE_CATEGORIES={
 let raceCategory='horses';
 let raceRunning=false;
 let raceTimers=[];
+let raceWinnerReturnFocus=null;
 
 function clearRaceTimers(){
   raceTimers.forEach(clearTimeout);
@@ -1315,6 +1316,24 @@ function clearRaceTimers(){
 function raceStatusText(text){
   const status=document.getElementById('raceStatus');
   if(status)status.textContent=text;
+}
+function closeRaceWinner(restoreFocus=true){
+  document.getElementById('raceWinnerPopup')?.classList.remove('open');
+  if(restoreFocus)raceWinnerReturnFocus?.focus?.();
+  raceWinnerReturnFocus=null;
+}
+function showRaceWinner(competitor){
+  const popup=document.getElementById('raceWinnerPopup');
+  const image=document.getElementById('raceWinnerImage');
+  const name=document.getElementById('raceWinnerName');
+  if(!popup||!image||!name)return;
+  raceWinnerReturnFocus=document.getElementById('raceStartButton');
+  image.src=competitor.image;
+  image.alt=`${competitor.name}, race winner`;
+  image.classList.toggle('flipped',Boolean(competitor.flip));
+  name.textContent=`${competitor.name} wins!`;
+  popup.classList.add('open');
+  requestAnimationFrame(()=>document.getElementById('raceWinnerCloseButton')?.focus());
 }
 function renderRaceCompetitors(){
   const track=document.getElementById('raceTrack');
@@ -1334,11 +1353,17 @@ function renderRaceCompetitors(){
   track.setAttribute('aria-label',`Five-lane ${category.label.toLowerCase()} race track`);
 }
 function selectRaceCategory(category,force=false){
-  if(raceRunning&&!force)return;
   if(!RACE_CATEGORIES[category])return;
+  closeRaceWinner(false);
+  if(raceRunning&&!force){
+    clearRaceTimers();
+    raceRunning=false;
+    try{window.speechSynthesis?.cancel();}catch(e){}
+  }
   raceCategory=category;
   document.querySelectorAll('.race-category-btn').forEach(button=>{
     const active=button.dataset.raceCategory===category;
+    button.disabled=false;
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
   });
@@ -1350,6 +1375,7 @@ function selectRaceCategory(category,force=false){
 function abortRace(){
   clearRaceTimers();
   raceRunning=false;
+  closeRaceWinner(false);
   document.querySelectorAll('.race-category-btn').forEach(button=>button.disabled=false);
   selectRaceCategory(raceCategory,true);
 }
@@ -1359,6 +1385,7 @@ function openRace(){
 }
 function startRace(){
   if(raceRunning)return;
+  closeRaceWinner(false);
   const category=RACE_CATEGORIES[raceCategory];
   const track=document.getElementById('raceTrack');
   const runners=[...document.querySelectorAll('[data-race-runner]')];
@@ -1370,7 +1397,6 @@ function startRace(){
   raceRunning=true;
   start.disabled=true;
   start.textContent=replaying?'Resetting…':'Get Ready…';
-  document.querySelectorAll('.race-category-btn').forEach(button=>button.disabled=true);
   track.classList.add('resetting');
   track.classList.remove('running','finished');
   runners.forEach(runner=>{
@@ -1438,6 +1464,7 @@ function startRace(){
         start.textContent='Race Again';
         raceStatusText('Race complete!');
         document.querySelectorAll('.race-category-btn').forEach(button=>button.disabled=false);
+        showRaceWinner(category.competitors[winnerIndex]);
       },Math.max(...durations)+180));
     });
   };
@@ -1524,13 +1551,15 @@ document.addEventListener('keydown',ev=>{
   const keypad=document.getElementById('keypadModal');
   const wheelResult=document.getElementById('wheelResultPopup');
   const plinkoGameOver=document.getElementById('plinkoGameOver');
-  const dialog=[bottle,keypad,wheelResult,plinkoGameOver].find(el=>el?.classList.contains('open'));
+  const raceWinner=document.getElementById('raceWinnerPopup');
+  const dialog=[bottle,keypad,wheelResult,plinkoGameOver,raceWinner].find(el=>el?.classList.contains('open'));
   if(!dialog)return;
   if(ev.key==='Escape'){
     ev.preventDefault();
     if(dialog===bottle)closeBottlePopup();
     else if(dialog===keypad)closeKeypad();
     else if(dialog===wheelResult)closeWheelResult();
+    else if(dialog===raceWinner)closeRaceWinner();
     else playPlinkoAgain();
   }else if(ev.key==='Tab'){
     trapDialogFocus(ev,dialog);
