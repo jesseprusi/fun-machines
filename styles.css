@@ -990,7 +990,12 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
   border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6a1,#ffb316 42%,#ef6012 67%,#9e2411 80%);
   border:4px solid #fff;box-shadow:0 5px 8px rgba(0,0,0,.42),inset -4px -5px 6px rgba(91,20,7,.26);
 }
-.plinko-chip.dropping{transition:left .34s cubic-bezier(.3,.05,.7,.95),top .34s linear,transform .34s ease;}
+.plinko-chip.dropping{
+  transition:
+    left var(--plinko-drop-duration,340ms) cubic-bezier(.3,.05,.7,.95),
+    top var(--plinko-drop-duration,340ms) linear,
+    transform var(--plinko-drop-duration,340ms) ease;
+}
 .plinko-slots{position:absolute;z-index:5;left:0;right:0;bottom:0;height:15%;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));background:#edf1f5;border-top:5px solid #e4b94d;}
 .plinko-slot{display:grid;place-items:center;padding:4px 2px;border-right:3px solid #e4b94d;color:#26364a;font-size:clamp(11px,1.35vw,18px);font-weight:1000;text-align:center;transition:background .2s,color .2s,transform .2s;}
 .plinko-slot:last-child{border-right:0}.plinko-slot:nth-child(5){background:#a71922;color:#ffe46b;}

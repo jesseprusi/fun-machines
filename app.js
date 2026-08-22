@@ -1046,6 +1046,7 @@ async function dropPlinkoChip(startColumn,sourceChip){
 
   for(let row=0;row<8;row++){
     if(!alive())return;
+    const rowDelay=300+Math.floor(Math.random()*481);
     if(row>0){
       let direction=Math.random()>=.5?.5:-.5;
       const min=row%2===1?1:.5;
@@ -1054,12 +1055,13 @@ async function dropPlinkoChip(startColumn,sourceChip){
       else if(lane+direction>max)direction=-.5;
       lane+=direction;
     }
+    chip.style.setProperty('--plinko-drop-duration',`${Math.max(220,rowDelay-45)}ms`);
     chip.style.left=`${lane*(100/PLINKO_VALUES.length)}%`;
     chip.style.top=`${19+row*8.2}%`;
     chip.style.transform=`translate(-50%,-50%) rotate(${row%2===0?-16:16}deg)`;
-    await sleep(380);
+    await sleep(rowDelay);
     if(!alive())return;
-    tone(955+row*35,.055,'square',.035);
+    tone(1050,.055,'square',.035);
   }
 
   let landingDirection=Math.random()>=.5?.5:-.5;
