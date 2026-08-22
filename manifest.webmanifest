@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Fun Machines RC",
-  "short_name": "Machines RC",
+  "name": "Fun Machines",
+  "short_name": "Fun Machines",
   "description": "Interactive elevator, vending machines, prize wheels, and security keypad.",
   "start_url": "./",
   "scope": "./",

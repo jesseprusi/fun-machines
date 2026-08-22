@@ -1,8 +1,8 @@
-# Fun Machines 0.4.0-rc.1
+# Fun Machines 0.4.0
 
 Fun Machines is a kid-friendly interactive web app designed primarily for landscape iPad use.
 
-## Release candidate changes
+## What's new in 0.4.0
 
 - Added a rocket launch activity with a spoken countdown and blast-off animation.
 - Added a five-chip Plinko game with draggable chips, staggered pegs, scoring, and replay.
@@ -22,4 +22,4 @@ Fun Machines is a kid-friendly interactive web app designed primarily for landsc
 
 ## Version
 
-`0.4.0-rc.1`
+`0.4.0`

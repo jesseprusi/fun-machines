@@ -1,4 +1,4 @@
-const APP_VERSION = '0.4.0-rc.1';
+const APP_VERSION = '0.4.0';
 const IS_PREVIEW = new URL(self.registration.scope).pathname.includes('/rc/');
 const CACHE_PREFIX = IS_PREVIEW ? 'fm-preview-' : 'fun-machines-prod-';
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
@@ -6,8 +6,8 @@ const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=0.4.0-rc.1",
-  "./app.js?v=0.4.0-rc.1",
+  "./styles.css?v=0.4.0",
+  "./app.js?v=0.4.0",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",
