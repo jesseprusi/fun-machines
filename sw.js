@@ -44,6 +44,7 @@ const PRECACHE_URLS = [
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/pepsi_machine.png",
+  "./assets/Yodel.m4a",
   "./assets/popup_coke.png",
   "./assets/popup_coke_zero.png",
   "./assets/popup_crush.png",

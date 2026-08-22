@@ -51,7 +51,7 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
@@ -59,6 +59,7 @@ function showScreen(id){
   if(activeId==='bigWheelScreen' && id!=='bigWheelScreen') abortBigWheel();
   if(activeId==='rocketScreen' && id!=='rocketScreen') abortRocket();
   if(activeId==='plinkoScreen' && id!=='plinkoScreen') abortPlinko();
+  if(activeId==='cliffhangerScreen' && id!=='cliffhangerScreen') abortCliffhanger();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -1093,6 +1094,133 @@ async function dropPlinkoChip(startColumn,sourceChip){
   }else{
     document.querySelector('.plinko-rack-chip:not(.used)')?.focus();
   }
+}
+
+// Cliffhanger
+const CLIFFHANGER_CLIMB_MS=14500;
+const CLIFFHANGER_PATH=[
+  [8,83],[12,80],[24,73],[36,64],[48,58],
+  [58,48],[69,41],[78,31],[87,24]
+];
+let cliffhangerProgress=0;
+let cliffhangerClimbing=false;
+let cliffhangerFalling=false;
+let cliffhangerFrameId=0;
+let cliffhangerLastTime=0;
+let cliffhangerResetTimer=null;
+let cliffhangerMusicPlaying=false;
+
+function updateCliffhangerPosition(){
+  const hiker=document.getElementById('cliffhangerHiker');
+  if(!hiker)return;
+  const x=8+cliffhangerProgress*79;
+  let segment=CLIFFHANGER_PATH.length-2;
+  for(let i=0;i<CLIFFHANGER_PATH.length-1;i++){
+    if(x<=CLIFFHANGER_PATH[i+1][0]){segment=i;break;}
+  }
+  const [x1,y1]=CLIFFHANGER_PATH[segment];
+  const [x2,y2]=CLIFFHANGER_PATH[segment+1];
+  const segmentProgress=Math.max(0,Math.min(1,(x-x1)/(x2-x1)));
+  const y=y1+(y2-y1)*segmentProgress;
+  hiker.style.left=`${x}%`;
+  hiker.style.top=`${y}%`;
+  hiker.style.transform=`translate(-50%,-88%) rotate(${-8+Math.sin(cliffhangerProgress*Math.PI*8)*4}deg)`;
+}
+function setCliffhangerButton(label,pressed=false,disabled=false){
+  const button=document.getElementById('cliffhangerStartButton');
+  if(!button)return;
+  button.textContent=label;
+  button.setAttribute('aria-pressed',String(pressed));
+  button.disabled=disabled;
+}
+function setCliffhangerLabel(text){
+  document.getElementById('cliffhangerStage')?.setAttribute('aria-label',text);
+}
+function startCliffhangerMusic(){
+  const audio=document.getElementById('cliffhangerAudio');
+  if(!audio)return;
+  cliffhangerMusicPlaying=true;
+  audio.play().catch(()=>{cliffhangerMusicPlaying=false;});
+}
+function pauseCliffhangerMusic(){
+  cliffhangerMusicPlaying=false;
+  document.getElementById('cliffhangerAudio')?.pause();
+  stopAllSounds();
+}
+function stopCliffhangerMusic(){
+  cliffhangerMusicPlaying=false;
+  const audio=document.getElementById('cliffhangerAudio');
+  if(audio){audio.pause();audio.currentTime=0;}
+  stopAllSounds();
+}
+function resetCliffhanger(){
+  cliffhangerClimbing=false;
+  cliffhangerFalling=false;
+  cliffhangerProgress=0;
+  cancelAnimationFrame(cliffhangerFrameId);
+  clearTimeout(cliffhangerResetTimer);
+  cliffhangerResetTimer=null;
+  stopCliffhangerMusic();
+  const stage=document.getElementById('cliffhangerStage');
+  const hiker=document.getElementById('cliffhangerHiker');
+  stage?.classList.remove('climbing');
+  hiker?.classList.remove('falling');
+  updateCliffhangerPosition();
+  setCliffhangerButton('Start Climbing');
+  setCliffhangerLabel('A hiker waiting at the bottom of a mountain incline');
+}
+function abortCliffhanger(){resetCliffhanger();}
+function openCliffhanger(){
+  resetCliffhanger();
+  showScreen('cliffhangerScreen');
+}
+function pauseCliffhanger(){
+  cliffhangerClimbing=false;
+  cancelAnimationFrame(cliffhangerFrameId);
+  document.getElementById('cliffhangerStage')?.classList.remove('climbing');
+  pauseCliffhangerMusic();
+  setCliffhangerButton('Start Climbing');
+  setCliffhangerLabel(`The hiker is paused ${Math.round(cliffhangerProgress*100)} percent up the incline`);
+}
+function startCliffhanger(){
+  if(cliffhangerFalling)return;
+  cliffhangerClimbing=true;
+  cliffhangerLastTime=performance.now();
+  document.getElementById('cliffhangerStage')?.classList.add('climbing');
+  setCliffhangerButton('Stop Climbing',true);
+  setCliffhangerLabel('The hiker is climbing the mountain incline');
+  startCliffhangerMusic();
+  cliffhangerFrameId=requestAnimationFrame(cliffhangerStep);
+}
+function toggleCliffhanger(){
+  if(cliffhangerFalling)return;
+  if(cliffhangerClimbing)pauseCliffhanger();
+  else startCliffhanger();
+}
+function cliffhangerStep(now){
+  if(!cliffhangerClimbing)return;
+  const elapsed=Math.min(80,Math.max(0,now-cliffhangerLastTime));
+  cliffhangerLastTime=now;
+  cliffhangerProgress=Math.min(1,cliffhangerProgress+elapsed/CLIFFHANGER_CLIMB_MS);
+  updateCliffhangerPosition();
+  if(cliffhangerProgress>=1){
+    fallCliffhanger();
+    return;
+  }
+  cliffhangerFrameId=requestAnimationFrame(cliffhangerStep);
+}
+function fallCliffhanger(){
+  cliffhangerClimbing=false;
+  cliffhangerFalling=true;
+  cancelAnimationFrame(cliffhangerFrameId);
+  stopCliffhangerMusic();
+  const stage=document.getElementById('cliffhangerStage');
+  const hiker=document.getElementById('cliffhangerHiker');
+  stage?.classList.remove('climbing');
+  if(hiker){void hiker.offsetWidth;hiker.classList.add('falling');}
+  setCliffhangerButton('Oh no!',false,true);
+  setCliffhangerLabel('The hiker is falling off the cliff');
+  cliffhangerResetTimer=setTimeout(resetCliffhanger,1450);
 }
 
 // Security alarm keypad

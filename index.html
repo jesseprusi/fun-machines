@@ -93,6 +93,20 @@
         </div>
       </div>
     </button>
+    <button class="card-btn" onclick="openCliffhanger()">
+      <div class="card-title">Cliffhanger</div>
+      <div class="card-asset cliffhanger-card-asset" aria-hidden="true">
+        <div class="cliffhanger-card-scene">
+          <div class="cliffhanger-card-mountain"></div>
+          <div class="cliffhanger-card-hiker">
+            <span class="cliffhanger-hat"></span><span class="cliffhanger-head"></span>
+            <span class="cliffhanger-pack"></span><span class="cliffhanger-body"></span>
+            <span class="cliffhanger-arm left"></span><span class="cliffhanger-arm right"></span>
+            <span class="cliffhanger-leg left"></span><span class="cliffhanger-leg right"></span>
+          </div>
+        </div>
+      </div>
+    </button>
   </div>
 </section>
 
@@ -245,6 +259,31 @@
         <div id="plinkoSlots" class="plinko-slots" aria-hidden="true"></div>
       </div>
       <div id="plinkoChipRack" class="plinko-chip-rack" aria-label="Five Plinko chips"></div>
+    </div>
+  </div>
+</section>
+
+<section id="cliffhangerScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Cliffhanger</h1><div style="width:54px"></div></div>
+  <div class="cliffhanger-page">
+    <div class="cliffhanger-controls">
+      <div class="cliffhanger-control-title">CLIFFHANGER</div>
+      <audio id="cliffhangerAudio" src="./assets/Yodel.m4a" preload="auto" loop></audio>
+      <button id="cliffhangerStartButton" class="cliffhanger-start-btn" type="button" aria-pressed="false" onclick="toggleCliffhanger()">Start Climbing</button>
+    </div>
+    <div id="cliffhangerStage" class="cliffhanger-stage" role="img" aria-label="A hiker waiting at the bottom of a mountain incline">
+      <div class="cliffhanger-sun" aria-hidden="true"></div>
+      <div class="cliffhanger-cloud one" aria-hidden="true"></div>
+      <div class="cliffhanger-cloud two" aria-hidden="true"></div>
+      <div class="cliffhanger-mountain" aria-hidden="true"></div>
+      <div class="cliffhanger-snow" aria-hidden="true"></div>
+      <div id="cliffhangerHiker" class="cliffhanger-hiker" aria-hidden="true">
+        <span class="cliffhanger-hat"></span><span class="cliffhanger-head"></span>
+        <span class="cliffhanger-pack"></span><span class="cliffhanger-body"></span>
+        <span class="cliffhanger-arm left"></span><span class="cliffhanger-arm right"></span>
+        <span class="cliffhanger-leg left"></span><span class="cliffhanger-leg right"></span>
+      </div>
+      <div class="cliffhanger-ground" aria-hidden="true"></div>
     </div>
   </div>
 </section>
