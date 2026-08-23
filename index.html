@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0">
+  <link rel="stylesheet" href="./styles.css?v=0.5.0-pushover.8">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -117,6 +117,18 @@
           <i style="--lane:2;--x:68%;--color:#16a34a">🥤</i>
           <i style="--lane:3;--x:46%;--color:#f59e0b">🐾</i>
           <i style="--lane:4;--x:76%;--color:#8b5cf6">🎤</i>
+        </div>
+      </div>
+    </button>
+    <button class="card-btn" onclick="openPushover()">
+      <div class="card-title">Pushover</div>
+      <div class="card-asset pushover-card-asset" aria-hidden="true">
+        <div class="pushover-card-machine">
+          <div class="pushover-card-title">PUSH OVER</div>
+          <div class="pushover-card-row">
+            <i>2</i><i>7</i><i>1</i><i>9</i><i>9</i><i>4</i><i>8</i><i>5</i><i>0</i><i>3</i>
+            <span class="pushover-card-window"></span>
+          </div>
         </div>
       </div>
     </button>
@@ -321,6 +333,41 @@
   </div>
 </section>
 
+<section id="pushoverScreen" class="screen">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Pushover</h1><div style="width:54px"></div></div>
+  <div class="pushover-page">
+    <div class="pushover-controls">
+      <div class="pushover-logo">PUSH OVER</div>
+      <div class="pushover-prize-card">
+        <div id="pushoverPrizeEmoji" class="pushover-prize-emoji" aria-hidden="true">🎁</div>
+        <div>
+          <div class="pushover-prize-label">Playing for a</div>
+          <div id="pushoverPrizeName" class="pushover-prize-name">Mystery Prize</div>
+        </div>
+      </div>
+      <div class="pushover-price-box">
+        <span>ACTUAL RETAIL PRICE</span>
+        <strong id="pushoverActualPrice">$ ? ? ? ?</strong>
+      </div>
+      <div class="pushover-buttons">
+        <button id="pushoverDoneButton" class="pushover-stop-btn" type="button" onclick="stopPushover()">Done</button>
+        <button id="pushoverPlayAgainButton" class="pushover-play-again-btn" type="button" onclick="newPushoverRound()" hidden>Play Again</button>
+      </div>
+    </div>
+    <div class="pushover-machine">
+      <div class="pushover-machine-marquee">PUSH OVER</div>
+      <div id="pushoverBoard" class="pushover-board" aria-label="Ten numbered blocks with the last four shown in the price window">
+        <div id="pushoverShelf" class="pushover-shelf" role="button" tabindex="0" aria-label="Drag the block row to the right, or press the Right Arrow key" onpointerdown="startPushoverDrag(event)" onpointermove="movePushoverDrag(event)" onpointerup="endPushoverDrag(event)" onpointercancel="cancelPushoverDrag(event)" onkeydown="pushoverShelfKey(event)">
+          <div id="pushoverBlockRow" class="pushover-block-row"></div>
+          <div class="pushover-window" aria-hidden="true"><span>PRICE</span></div>
+        </div>
+        <div id="pushoverPileLayer" class="pushover-pile-layer" aria-hidden="true"></div>
+        <div class="pushover-floor" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div id="raceWinnerPopup" class="modal-backdrop race-winner-backdrop" role="dialog" aria-modal="true" aria-labelledby="raceWinnerTitle" onclick="closeRaceWinner()">
   <div class="race-winner-panel" onclick="event.stopPropagation()">
     <button id="raceWinnerCloseButton" class="race-winner-close" type="button" aria-label="Close winner popup" onclick="closeRaceWinner()">×</button>
@@ -393,6 +440,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.5.0"></script>
+<script src="./app.js?v=0.5.0-pushover.8"></script>
 </body>
 </html>

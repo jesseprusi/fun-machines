@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.5.0-pushover.8';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -51,7 +51,7 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen','pushoverScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
@@ -61,6 +61,7 @@ function showScreen(id){
   if(activeId==='plinkoScreen' && id!=='plinkoScreen') abortPlinko();
   if(activeId==='cliffhangerScreen' && id!=='cliffhangerScreen') abortCliffhanger();
   if(activeId==='raceScreen' && id!=='raceScreen') abortRace();
+  if(activeId==='pushoverScreen' && id!=='pushoverScreen') abortPushover();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -1470,6 +1471,242 @@ function startRace(){
   };
 
   beginRace();
+}
+
+// Pushover
+const PUSHOVER_PRIZES = [
+  {name:'Hot Tub',emoji:'🛁',price:7199},
+  {name:'Trip to Hawaii',emoji:'🌴',price:8436},
+  {name:'Grand Piano',emoji:'🎹',price:5795},
+  {name:'Home Gym',emoji:'🏋️',price:6298},
+  {name:'Patio Set',emoji:'☀️',price:4850},
+  {name:'Arcade Game',emoji:'🕹️',price:3999}
+];
+const PUSHOVER_BLOCK_COUNT=10;
+const PUSHOVER_WINDOW_SIZE=4;
+const PUSHOVER_MAX_PUSHES=PUSHOVER_BLOCK_COUNT-PUSHOVER_WINDOW_SIZE;
+const PUSHOVER_PILE_POSITIONS=[
+  {left:88,row:0,rotate:9},{left:79,row:0,rotate:-8},{left:70,row:0,rotate:6},
+  {left:86,row:1,rotate:-5},{left:77,row:1,rotate:8},{left:68,row:1,rotate:-3}
+];
+let pushoverPrize=null;
+let pushoverDigits=[];
+let pushoverCorrectStart=0;
+let pushoverPushCount=0;
+let pushoverFinished=false;
+let pushoverAnimating=false;
+let pushoverTimers=[];
+let pushoverDragPointer=null;
+let pushoverDragStartX=0;
+let pushoverDragDistance=0;
+
+function clearPushoverTimers(){
+  pushoverTimers.forEach(clearTimeout);
+  pushoverTimers=[];
+}
+function makePushoverDigits(price,start){
+  const priceDigits=String(price).split('');
+  let digits;
+  do{
+    digits=Array.from({length:PUSHOVER_BLOCK_COUNT},()=>String(Math.floor(Math.random()*10)));
+    priceDigits.forEach((digit,index)=>{digits[start+index]=digit;});
+  }while(Array.from({length:PUSHOVER_MAX_PUSHES+1},(_,index)=>index).some(index=>
+    index!==start && digits.slice(index,index+PUSHOVER_WINDOW_SIZE).join('')===String(price)
+  ));
+  return digits;
+}
+function pushoverWindowStart(){return PUSHOVER_MAX_PUSHES-pushoverPushCount;}
+function pushoverWindowDigits(){return pushoverDigits.slice(pushoverWindowStart(),pushoverWindowStart()+PUSHOVER_WINDOW_SIZE).join('');}
+function updatePushoverBoardLabel(){
+  const board=document.getElementById('pushoverBoard');
+  const shelf=document.getElementById('pushoverShelf');
+  if(board)board.setAttribute('aria-label',`The price window shows ${pushoverWindowDigits().split('').join(' ')}. ${pushoverPushCount} of ${PUSHOVER_MAX_PUSHES} blocks pushed.`);
+  if(shelf){
+    const disabled=pushoverFinished||pushoverAnimating||pushoverPushCount>=PUSHOVER_MAX_PUSHES;
+    shelf.setAttribute('aria-disabled',String(disabled));
+    shelf.setAttribute('aria-label',disabled
+      ? `The price window shows ${pushoverWindowDigits().split('').join(' ')}. No more blocks can be moved.`
+      : `Drag the block row to the right, or press the Right Arrow key. The window shows ${pushoverWindowDigits().split('').join(' ')}.`
+    );
+  }
+}
+function renderPushoverBlocks(){
+  const row=document.getElementById('pushoverBlockRow');
+  const pileLayer=document.getElementById('pushoverPileLayer');
+  if(!row)return;
+  if(pileLayer)pileLayer.replaceChildren();
+  row.innerHTML=pushoverDigits.map((digit,index)=>
+    `<span class="pushover-block color-${index%5}" data-pushover-block="${index}" aria-hidden="true" style="--block-left:${index*(100/PUSHOVER_BLOCK_COUNT)}%">${digit}</span>`
+  ).join('');
+  updatePushoverBoardLabel();
+}
+function abortPushover(){
+  clearPushoverTimers();
+  pushoverAnimating=false;
+  pushoverDragPointer=null;
+  pushoverDragDistance=0;
+  const row=document.getElementById('pushoverBlockRow');
+  const shelf=document.getElementById('pushoverShelf');
+  row?.classList.remove('dragging');
+  row?.style.setProperty('--drag-x','0px');
+  shelf?.classList.remove('dragging');
+  try{window.speechSynthesis?.cancel();}catch(e){}
+}
+function newPushoverRound(){
+  abortPushover();
+  pushoverPrize=PUSHOVER_PRIZES[Math.floor(Math.random()*PUSHOVER_PRIZES.length)];
+  pushoverCorrectStart=Math.floor(Math.random()*(PUSHOVER_MAX_PUSHES+1));
+  pushoverDigits=makePushoverDigits(pushoverPrize.price,pushoverCorrectStart);
+  pushoverPushCount=0;
+  pushoverFinished=false;
+
+  const prizeName=document.getElementById('pushoverPrizeName');
+  const prizeEmoji=document.getElementById('pushoverPrizeEmoji');
+  const actualPrice=document.getElementById('pushoverActualPrice');
+  const doneButton=document.getElementById('pushoverDoneButton');
+  const playAgain=document.getElementById('pushoverPlayAgainButton');
+  const board=document.getElementById('pushoverBoard');
+  if(prizeName)prizeName.textContent=pushoverPrize.name;
+  if(prizeEmoji)prizeEmoji.textContent=pushoverPrize.emoji;
+  if(actualPrice)actualPrice.textContent='$ ? ? ? ?';
+  if(doneButton){doneButton.disabled=false;doneButton.hidden=false;}
+  if(playAgain)playAgain.hidden=true;
+  board?.classList.remove('won','lost');
+  renderPushoverBlocks();
+}
+function openPushover(){
+  showScreen('pushoverScreen');
+  newPushoverRound();
+}
+function spawnPushoverFallingBlock(block,pileIndex,fromDrag){
+  const board=document.getElementById('pushoverBoard');
+  const shelf=document.getElementById('pushoverShelf');
+  const layer=document.getElementById('pushoverPileLayer');
+  const pile=PUSHOVER_PILE_POSITIONS[pileIndex];
+  if(!board||!shelf||!layer||!block||!pile)return;
+  const boardRect=board.getBoundingClientRect();
+  const shelfRect=shelf.getBoundingClientRect();
+  const blockRect=block.getBoundingClientRect();
+  const colorClass=[...block.classList].find(name=>name.startsWith('color-'))||'color-0';
+  const falling=document.createElement('span');
+  const startLeft=(fromDrag?blockRect.left:shelfRect.right)-boardRect.left;
+  const startTop=blockRect.top-boardRect.top;
+  const targetLeft=board.clientWidth*(pile.left/100);
+  const targetTop=board.clientHeight-(pile.row===0?98:145);
+  falling.className=`pushover-falling-block ${colorClass}`;
+  falling.textContent=block.textContent;
+  falling.style.setProperty('--fall-start-left',`${startLeft}px`);
+  falling.style.setProperty('--fall-start-top',`${startTop}px`);
+  falling.style.setProperty('--fall-target-left',`${targetLeft}px`);
+  falling.style.setProperty('--fall-target-top',`${targetTop}px`);
+  falling.style.setProperty('--fall-rotate',`${pile.rotate}deg`);
+  falling.style.setProperty('--fall-width',`${blockRect.width}px`);
+  falling.style.setProperty('--fall-height',`${blockRect.height}px`);
+  layer.appendChild(falling);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>falling.classList.add('settled')));
+}
+function commitPushoverBlock(fromDrag=false){
+  if(pushoverFinished||pushoverPushCount>=PUSHOVER_MAX_PUSHES)return false;
+  const row=document.getElementById('pushoverBlockRow');
+  const droppedIndex=PUSHOVER_BLOCK_COUNT-1-pushoverPushCount;
+  const dropped=document.querySelector(`[data-pushover-block="${droppedIndex}"]`);
+  if(!row||!dropped)return false;
+  spawnPushoverFallingBlock(dropped,pushoverPushCount,fromDrag);
+  dropped.hidden=true;
+  pushoverPushCount+=1;
+  row.classList.toggle('committing',fromDrag);
+  document.querySelectorAll('[data-pushover-block]').forEach(block=>{
+    const index=Number(block.dataset.pushoverBlock);
+    if(index<droppedIndex)block.style.setProperty('--block-left',`${(index+pushoverPushCount)*(100/PUSHOVER_BLOCK_COUNT)}%`);
+  });
+  if(fromDrag)requestAnimationFrame(()=>row.classList.remove('committing'));
+  updatePushoverBoardLabel();
+  tone(150+pushoverPushCount*18,.18,'square',.045);
+  return true;
+}
+function pushPushoverBlocks(){
+  if(pushoverFinished||pushoverAnimating||pushoverPushCount>=PUSHOVER_MAX_PUSHES)return;
+  const doneButton=document.getElementById('pushoverDoneButton');
+  pushoverAnimating=true;
+  if(doneButton)doneButton.disabled=true;
+  motor();
+  commitPushoverBlock(false);
+  pushoverTimers.push(setTimeout(()=>{
+    pushoverAnimating=false;
+    if(doneButton)doneButton.disabled=false;
+    updatePushoverBoardLabel();
+  },760));
+}
+function startPushoverDrag(event){
+  if(pushoverFinished||pushoverAnimating||pushoverPushCount>=PUSHOVER_MAX_PUSHES||event.button>0)return;
+  const shelf=event.currentTarget;
+  const row=document.getElementById('pushoverBlockRow');
+  const doneButton=document.getElementById('pushoverDoneButton');
+  event.preventDefault();
+  pushoverDragPointer=event.pointerId;
+  pushoverDragStartX=event.clientX;
+  pushoverDragDistance=0;
+  shelf.setPointerCapture?.(event.pointerId);
+  shelf.classList.add('dragging');
+  row?.classList.add('dragging');
+  row?.style.setProperty('--drag-x','0px');
+  if(doneButton)doneButton.disabled=true;
+}
+function movePushoverDrag(event){
+  if(event.pointerId!==pushoverDragPointer)return;
+  event.preventDefault();
+  const shelf=event.currentTarget;
+  const row=document.getElementById('pushoverBlockRow');
+  const slotWidth=shelf.getBoundingClientRect().width/PUSHOVER_BLOCK_COUNT;
+  let distance=Math.max(0,event.clientX-pushoverDragStartX);
+  while(distance>=slotWidth&&pushoverPushCount<PUSHOVER_MAX_PUSHES){
+    row?.style.setProperty('--drag-x',`${slotWidth}px`);
+    if(!commitPushoverBlock(true))break;
+    pushoverDragStartX+=slotWidth;
+    distance=Math.max(0,event.clientX-pushoverDragStartX);
+  }
+  pushoverDragDistance=pushoverPushCount>=PUSHOVER_MAX_PUSHES?0:Math.min(distance,slotWidth);
+  row?.style.setProperty('--drag-x',`${pushoverDragDistance}px`);
+}
+function finishPushoverDrag(event){
+  if(event.pointerId!==pushoverDragPointer)return;
+  const shelf=event.currentTarget;
+  const row=document.getElementById('pushoverBlockRow');
+  const doneButton=document.getElementById('pushoverDoneButton');
+  try{shelf.releasePointerCapture?.(event.pointerId);}catch(e){}
+  pushoverDragPointer=null;
+  pushoverDragDistance=0;
+  shelf.classList.remove('dragging');
+  row?.classList.remove('dragging');
+  row?.style.setProperty('--drag-x','0px');
+  if(doneButton)doneButton.disabled=false;
+}
+function endPushoverDrag(event){finishPushoverDrag(event);}
+function cancelPushoverDrag(event){finishPushoverDrag(event);}
+function pushoverShelfKey(event){
+  if(!['ArrowRight',' ','Enter'].includes(event.key))return;
+  event.preventDefault();
+  pushPushoverBlocks();
+}
+function stopPushover(){
+  if(pushoverFinished||pushoverAnimating||!pushoverPrize)return;
+  pushoverFinished=true;
+  const won=pushoverWindowStart()===pushoverCorrectStart;
+  const actualPrice=document.getElementById('pushoverActualPrice');
+  const doneButton=document.getElementById('pushoverDoneButton');
+  const playAgain=document.getElementById('pushoverPlayAgainButton');
+  const board=document.getElementById('pushoverBoard');
+  if(actualPrice)actualPrice.textContent=`$${pushoverPrize.price.toLocaleString('en-US')}`;
+  if(doneButton)doneButton.hidden=true;
+  if(playAgain)playAgain.hidden=false;
+  updatePushoverBoardLabel();
+  board?.classList.add(won?'won':'lost');
+  if(won){
+    ding();
+    speak(`You win the ${pushoverPrize.name}!`);
+  }else{
+    errorSound();
+  }
 }
 
 // Security alarm keypad
