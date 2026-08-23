@@ -1272,12 +1272,12 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
 .pushover-price-box{padding:11px;border:5px solid #173f77;border-radius:18px;background:#102544;color:#fff;text-align:center;box-shadow:inset 0 0 0 3px rgba(255,255,255,.1);}
 .pushover-price-box span{display:block;margin-bottom:5px;color:#f7d745;font-size:12px;font-weight:1000;letter-spacing:.8px;}
 .pushover-price-box strong{display:block;white-space:nowrap;font:1000 clamp(25px,3vw,41px)/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:2px;}
-.pushover-buttons{display:grid;grid-template-columns:1fr;gap:12px;}
+.pushover-buttons{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:12px;}
 .pushover-buttons button{min-height:66px;padding:10px;border:5px solid rgba(255,255,255,.75);border-radius:19px;color:#fff;font-size:clamp(18px,2vw,24px);font-weight:1000;cursor:pointer;box-shadow:0 7px 0 rgba(28,50,75,.45),0 10px 14px rgba(0,0,0,.16);}
 .pushover-buttons button:active:not(:disabled){transform:translateY(5px);box-shadow:0 2px 0 rgba(28,50,75,.45),0 4px 8px rgba(0,0,0,.14);}
-.pushover-buttons button:disabled{cursor:wait;filter:saturate(.55);opacity:.68;}
+.pushover-buttons button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.68;}
 .pushover-stop-btn{background:linear-gradient(#ff665b,#c91e24);}
-.pushover-play-again-btn{grid-column:1/-1;background:linear-gradient(#7d62d7,#5431aa);}
+.pushover-restart-btn{background:linear-gradient(#45cf71,#16863f);font-size:34px!important;line-height:1;}
 
 .pushover-machine{
   min-width:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:22px;border:8px solid #e5ba2b;border-radius:30px;

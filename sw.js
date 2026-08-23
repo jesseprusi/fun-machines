@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-pushover.8';
+const APP_VERSION = '0.5.0-pushover.9';
 const IS_PREVIEW = new URL(self.registration.scope).pathname.includes('/rc/');
 const CACHE_PREFIX = IS_PREVIEW ? 'fm-preview-' : 'fun-machines-prod-';
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
@@ -6,8 +6,8 @@ const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=0.5.0-pushover.8",
-  "./app.js?v=0.5.0-pushover.8",
+  "./styles.css?v=0.5.0-pushover.9",
+  "./app.js?v=0.5.0-pushover.9",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",

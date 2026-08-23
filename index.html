@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0-pushover.8">
+  <link rel="stylesheet" href="./styles.css?v=0.5.0-pushover.9">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -351,7 +351,7 @@
       </div>
       <div class="pushover-buttons">
         <button id="pushoverDoneButton" class="pushover-stop-btn" type="button" onclick="stopPushover()">Done</button>
-        <button id="pushoverPlayAgainButton" class="pushover-play-again-btn" type="button" onclick="newPushoverRound()" hidden>Play Again</button>
+        <button class="pushover-restart-btn" type="button" aria-label="Restart Pushover" title="Restart" onclick="newPushoverRound()">↻</button>
       </div>
     </div>
     <div class="pushover-machine">
@@ -440,6 +440,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.5.0-pushover.8"></script>
+<script src="./app.js?v=0.5.0-pushover.9"></script>
 </body>
 </html>
