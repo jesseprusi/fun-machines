@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0-machines.2">
+  <link rel="stylesheet" href="./styles.css?v=0.5.0-bowling.5">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -131,6 +131,42 @@
         </div>
       </div>
     </button>
+    <button class="card-btn" onclick="openBowling()">
+      <div class="card-title">Bowling</div>
+      <div class="card-asset bowling-card-asset" aria-hidden="true">
+        <div class="bowling-card-lane">
+          <span class="bowling-card-pin p1"></span><span class="bowling-card-pin p2"></span><span class="bowling-card-pin p3"></span>
+          <span class="bowling-card-pin p4"></span><span class="bowling-card-pin p5"></span><span class="bowling-card-pin p6"></span>
+          <span class="bowling-card-ball"></span>
+        </div>
+      </div>
+    </button>
+  </div>
+</section>
+
+<section id="bowlingScreen" class="screen">
+  <div class="topbar bowling-topbar">
+    <button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button>
+    <h1 class="title">Bowling</h1>
+    <button class="bowling-new-game-btn" type="button" onclick="newBowlingGame()">New Game</button>
+  </div>
+  <div class="bowling-page">
+    <div class="bowling-score-panel">
+      <div id="bowlingScorecard" class="bowling-scorecard" aria-label="Ten-frame bowling scorecard"></div>
+      <div class="bowling-score-footer">
+        <div id="bowlingTotal" class="bowling-total">Total: 0</div>
+      </div>
+    </div>
+    <div class="bowling-lane-shell">
+      <div id="bowlingLane" class="bowling-lane" aria-label="Bowling lane with ten pins">
+        <div class="bowling-gutter left" aria-hidden="true"></div>
+        <div class="bowling-gutter right" aria-hidden="true"></div>
+        <div class="bowling-pin-deck" aria-hidden="true"><div id="bowlingPins"></div></div>
+        <div class="bowling-aim-arrows" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="bowling-foul-line" aria-hidden="true"></div>
+        <button id="bowlingBall" class="bowling-ball" type="button" aria-label="Bowling ball. Drag to bowl, or press Enter for a straight throw." onpointerdown="startBowlingDrag(event)" onpointermove="moveBowlingDrag(event)" onpointerup="endBowlingDrag(event)" onpointercancel="cancelBowlingDrag(event)" onlostpointercapture="lostBowlingDrag(event)" onkeydown="bowlingBallKey(event)"><span></span></button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -426,6 +462,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.5.0-machines.2"></script>
+<script src="./app.js?v=0.5.0-bowling.5"></script>
 </body>
 </html>

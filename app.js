@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-machines.2';
+const APP_VERSION = '0.5.0-bowling.5';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -51,7 +51,7 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen','pushoverScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','bowlingScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen','pushoverScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
@@ -62,10 +62,11 @@ function showScreen(id){
   if(activeId==='cliffhangerScreen' && id!=='cliffhangerScreen') abortCliffhanger();
   if(activeId==='raceScreen' && id!=='raceScreen') abortRace();
   if(activeId==='pushoverScreen' && id!=='pushoverScreen') abortPushover();
+  if(activeId==='bowlingScreen' && id!=='bowlingScreen') abortBowling();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
-function audioCtx(){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;if(!window._audioCtx)window._audioCtx=new Ctx();if(window._audioCtx.state==='suspended')window._audioCtx.resume();return window._audioCtx;}
+function audioCtx(){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;if(!window._audioCtx)window._audioCtx=new Ctx();if(window._audioCtx.state==='suspended')window._audioCtx.resume().catch(()=>{});return window._audioCtx;}
 function tone(freq=880,duration=.13,type='sine',volume=.12,delay=0){
   const ctx=audioCtx();if(!ctx)return;
   const o=ctx.createOscillator(),g=ctx.createGain();
@@ -84,6 +85,42 @@ function clickBeep(){tone(680,.08,'square',.05)}
 function motor(){tone(120,.55,'sawtooth',.025);tone(160,.55,'sawtooth',.015)}
 function coinSound(){tone(1300,.05,'square',.06);tone(900,.08,'square',.05,.08)}
 function errorSound(){tone(180,.16,'square',.05)}
+let bowlingStrikeAudio=null;
+let bowlingAudioUnlocked=false;
+let bowlingAudioUnlocking=null;
+function getBowlingStrikeAudio(){
+  if(!bowlingStrikeAudio){
+    bowlingStrikeAudio=new Audio('./assets/bowling-strike.wav');
+    bowlingStrikeAudio.preload='auto';
+    bowlingStrikeAudio.playsInline=true;
+  }
+  return bowlingStrikeAudio;
+}
+function primeBowlingAudio(){
+  const sound=getBowlingStrikeAudio();
+  if(bowlingAudioUnlocked||bowlingAudioUnlocking)return sound;
+  const previousVolume=sound.volume;
+  sound.volume=.001;
+  const attempt=sound.play();
+  if(attempt?.then){
+    bowlingAudioUnlocking=attempt.then(()=>{
+      sound.pause();sound.currentTime=0;sound.volume=previousVolume;
+      bowlingAudioUnlocked=true;bowlingAudioUnlocking=null;
+    }).catch(()=>{sound.volume=previousVolume;bowlingAudioUnlocking=null;});
+  }else{
+    sound.pause();sound.currentTime=0;sound.volume=previousVolume;
+    bowlingAudioUnlocked=true;
+  }
+  return sound;
+}
+function playBowlingPinCrash(pinCount){
+  if(pinCount<1)return;
+  const sound=getBowlingStrikeAudio();
+  sound.pause();sound.currentTime=0;
+  sound.playbackRate=1;
+  sound.volume=Math.min(1,.68+pinCount*.032);
+  sound.play()?.catch?.(()=>{});
+}
 let preferredVoice=null;
 function choosePreferredVoice(){
   try{
@@ -1682,6 +1719,251 @@ function stopPushover(){
   }else{
     errorSound();
   }
+}
+
+// Bowling
+const BOWLING_PIN_LAYOUT=[
+  {left:50,top:85,scale:1},
+  {left:39,top:64,scale:.92},{left:61,top:64,scale:.92},
+  {left:29,top:43,scale:.84},{left:50,top:43,scale:.84},{left:71,top:43,scale:.84},
+  {left:18,top:21,scale:.76},{left:39,top:21,scale:.76},{left:61,top:21,scale:.76},{left:82,top:21,scale:.76}
+];
+let bowlingFrames=Array.from({length:10},()=>[]);
+let bowlingFrameIndex=0;
+let bowlingStandingPins=new Set(BOWLING_PIN_LAYOUT.map((_,index)=>index));
+let bowlingBusy=false;
+let bowlingFinished=false;
+let bowlingDragPointer=null;
+let bowlingDragStartX=0;
+let bowlingDragStartY=0;
+let bowlingDragX=0;
+let bowlingDragY=0;
+let bowlingTimers=[];
+
+function clearBowlingTimers(){bowlingTimers.forEach(clearTimeout);bowlingTimers=[];}
+function bowlingLater(fn,delay){const timer=setTimeout(()=>{bowlingTimers=bowlingTimers.filter(item=>item!==timer);fn();},delay);bowlingTimers.push(timer);return timer;}
+function abortBowling(){
+  clearBowlingTimers();
+  bowlingBusy=false;
+  bowlingDragPointer=null;
+  const lane=document.getElementById('bowlingLane');
+  const ball=document.getElementById('bowlingBall');
+  lane?.classList.remove('busy');
+  ball?.classList.remove('dragging');
+  if(ball){ball.style.transition='none';ball.style.transform='translate(0px, 0px) rotate(0deg)';}
+  if(bowlingStrikeAudio){bowlingStrikeAudio.pause();bowlingStrikeAudio.currentTime=0;}
+}
+function openBowling(){showScreen('bowlingScreen');newBowlingGame();primeBowlingAudio();}
+function newBowlingGame(){
+  abortBowling();
+  bowlingFrames=Array.from({length:10},()=>[]);
+  bowlingFrameIndex=0;
+  bowlingStandingPins=new Set(BOWLING_PIN_LAYOUT.map((_,index)=>index));
+  bowlingFinished=false;
+  document.getElementById('bowlingLane')?.classList.remove('finished');
+  renderBowlingPins();
+  resetBowlingBall(false);
+  renderBowlingScorecard();
+}
+function bowlingFrameIsComplete(frame,index){
+  if(index<9)return frame[0]===10||frame.length>=2;
+  if(frame.length<2)return false;
+  if(frame[0]===10||frame[0]+frame[1]===10)return frame.length>=3;
+  return true;
+}
+function followingBowlingRolls(frames,index,count){
+  const rolls=[];
+  for(let next=index+1;next<frames.length&&rolls.length<count;next++){
+    for(const roll of frames[next]){rolls.push(roll);if(rolls.length===count)break;}
+  }
+  return rolls;
+}
+function calculateBowlingGameScores(frames){
+  const scores=Array(10).fill(null);
+  let cumulative=0;
+  for(let index=0;index<10;index++){
+    const frame=frames[index]||[];
+    let frameScore=null;
+    if(index===9){
+      if(bowlingFrameIsComplete(frame,index))frameScore=frame.reduce((sum,roll)=>sum+roll,0);
+    }else if(frame[0]===10){
+      const bonus=followingBowlingRolls(frames,index,2);
+      if(bonus.length===2)frameScore=10+bonus[0]+bonus[1];
+    }else if(frame.length>=2&&frame[0]+frame[1]===10){
+      const bonus=followingBowlingRolls(frames,index,1);
+      if(bonus.length===1)frameScore=10+bonus[0];
+    }else if(frame.length>=2){
+      frameScore=frame[0]+frame[1];
+    }
+    if(frameScore===null)break;
+    cumulative+=frameScore;
+    scores[index]=cumulative;
+  }
+  return scores;
+}
+function bowlingRollMark(roll){return roll===0?'-':String(roll);}
+function bowlingFrameMarks(frame,index){
+  if(index<9){
+    if(frame[0]===10)return ['','X'];
+    return [frame[0]===undefined?'':bowlingRollMark(frame[0]),frame[1]===undefined?'':(frame[0]+frame[1]===10?'/':bowlingRollMark(frame[1]))];
+  }
+  const marks=['','',''];
+  if(frame[0]!==undefined)marks[0]=frame[0]===10?'X':bowlingRollMark(frame[0]);
+  if(frame[1]!==undefined){
+    if(frame[0]===10)marks[1]=frame[1]===10?'X':bowlingRollMark(frame[1]);
+    else marks[1]=frame[0]+frame[1]===10?'/':bowlingRollMark(frame[1]);
+  }
+  if(frame[2]!==undefined){
+    if(frame[0]===10&&frame[1]!==10&&frame[1]+frame[2]===10)marks[2]='/';
+    else marks[2]=frame[2]===10?'X':bowlingRollMark(frame[2]);
+  }
+  return marks;
+}
+function renderBowlingScorecard(){
+  const host=document.getElementById('bowlingScorecard');
+  if(!host)return;
+  const scores=calculateBowlingGameScores(bowlingFrames);
+  host.innerHTML=bowlingFrames.map((frame,index)=>{
+    const marks=bowlingFrameMarks(frame,index);
+    const current=!bowlingFinished&&index===bowlingFrameIndex;
+    const complete=bowlingFrameIsComplete(frame,index);
+    const score=scores[index]??'';
+    const rollText=marks.filter(Boolean).join(', ')||'none';
+    return `<div class="bowling-frame${index===9?' tenth':''}${current?' current':''}${complete?' complete':''}" aria-label="Frame ${index+1}, rolls ${rollText}, cumulative score ${score||'pending'}"><div class="bowling-frame-number">${index+1}</div><div class="bowling-frame-rolls">${marks.map(mark=>`<span>${mark}</span>`).join('')}</div><div class="bowling-frame-score">${score}</div></div>`;
+  }).join('');
+  const latest=scores.filter(score=>score!==null).at(-1)||0;
+  const total=document.getElementById('bowlingTotal');
+  if(total)total.textContent=`Total: ${latest}`;
+}
+function renderBowlingPins(){
+  const host=document.getElementById('bowlingPins');
+  if(!host)return;
+  host.innerHTML=BOWLING_PIN_LAYOUT.map((pin,index)=>`<span class="bowling-pin${bowlingStandingPins.has(index)?'':' gone'}" data-bowling-pin="${index}" style="left:${pin.left}%;top:${pin.top}%;--pin-scale:${pin.scale};--fall-angle:${index%2?-78:78}deg"></span>`).join('');
+}
+function resetBowlingBall(animate=true){
+  const ball=document.getElementById('bowlingBall');
+  if(!ball)return;
+  ball.classList.remove('dragging');
+  ball.style.transition=animate?'transform .24s ease-out':'none';
+  ball.style.transform='translate(0px, 0px) rotate(0deg)';
+  bowlingDragX=0;bowlingDragY=0;
+}
+function startBowlingDrag(event){
+  if(bowlingBusy||bowlingFinished||event.button>0)return;
+  event.preventDefault();
+  primeBowlingAudio();
+  const ball=event.currentTarget;
+  bowlingDragPointer=event.pointerId;
+  bowlingDragStartX=event.clientX;bowlingDragStartY=event.clientY;
+  bowlingDragX=0;bowlingDragY=0;
+  ball.setPointerCapture?.(event.pointerId);
+  ball.style.transition='none';
+  ball.classList.add('dragging');
+}
+function moveBowlingDrag(event){
+  if(event.pointerId!==bowlingDragPointer)return;
+  event.preventDefault();
+  const lane=document.getElementById('bowlingLane');
+  const ball=document.getElementById('bowlingBall');
+  if(!lane||!ball)return;
+  bowlingDragX=Math.max(-lane.clientWidth*.28,Math.min(lane.clientWidth*.28,event.clientX-bowlingDragStartX));
+  bowlingDragY=Math.max(-lane.clientHeight*.43,Math.min(0,event.clientY-bowlingDragStartY));
+  ball.style.transform=`translate(${bowlingDragX}px, ${bowlingDragY}px) rotate(${bowlingDragX*.22}deg)`;
+}
+function finishBowlingDrag(event,cancelled=false){
+  if(event.pointerId!==bowlingDragPointer)return;
+  const ball=document.getElementById('bowlingBall');
+  bowlingDragPointer=null;
+  try{ball?.releasePointerCapture?.(event.pointerId);}catch(e){}
+  ball?.classList.remove('dragging');
+  if(cancelled||bowlingDragY>-58){resetBowlingBall(true);return;}
+  const lane=document.getElementById('bowlingLane');
+  const aim=lane?Math.max(-1.25,Math.min(1.25,bowlingDragX/(lane.clientWidth*.22))):0;
+  const power=lane?Math.max(.35,Math.min(1,-bowlingDragY/(lane.clientHeight*.36))):.75;
+  launchBowlingBall(aim,power);
+}
+function endBowlingDrag(event){finishBowlingDrag(event,false);}
+function cancelBowlingDrag(event){finishBowlingDrag(event,true);}
+function lostBowlingDrag(event){if(event.pointerId===bowlingDragPointer)finishBowlingDrag(event,false);}
+function bowlingBallKey(event){if(!['Enter',' '].includes(event.key))return;event.preventDefault();primeBowlingAudio();if(!bowlingBusy&&!bowlingFinished)launchBowlingBall(0,.9);}
+function chooseBowlingPinCount(aim,power){
+  const available=bowlingStandingPins.size;
+  if(!available||Math.abs(aim)>1.12)return 0;
+  const accuracy=Math.max(0,1-Math.abs(aim)*.72);
+  if(available===10&&power>.76&&Math.abs(aim)<.16&&Math.random()<.58)return 10;
+  const quality=Math.max(.08,power*accuracy);
+  const expected=available*(.18+.78*quality)+(Math.random()-.5)*2.6;
+  return Math.max(0,Math.min(available,Math.round(expected)));
+}
+function knockBowlingPins(count,aim){
+  const candidates=[...bowlingStandingPins].sort((a,b)=>{
+    const ax=(BOWLING_PIN_LAYOUT[a].left-50)/32;
+    const bx=(BOWLING_PIN_LAYOUT[b].left-50)/32;
+    return Math.abs(ax-aim)+Math.random()*.2-(Math.abs(bx-aim)+Math.random()*.2);
+  });
+  const knocked=candidates.slice(0,count);
+  knocked.forEach(index=>{
+    bowlingStandingPins.delete(index);
+    const pin=document.querySelector(`[data-bowling-pin="${index}"]`);
+    pin?.classList.add('knocked');
+  });
+  return knocked;
+}
+function launchBowlingBall(aim,power){
+  if(bowlingBusy||bowlingFinished)return;
+  const lane=document.getElementById('bowlingLane');
+  const ball=document.getElementById('bowlingBall');
+  if(!lane||!ball)return;
+  bowlingBusy=true;
+  primeBowlingAudio();
+  lane.classList.add('busy');
+  const duration=Math.round(900-power*330);
+  const targetX=Math.max(-lane.clientWidth*.34,Math.min(lane.clientWidth*.34,aim*lane.clientWidth*.26));
+  const targetY=-(lane.clientHeight-154);
+  ball.classList.remove('dragging');
+  ball.style.transition=`transform ${duration}ms cubic-bezier(.18,.65,.3,1)`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ball.style.transform=`translate(${targetX}px, ${targetY}px) rotate(${720+power*540}deg)`;}));
+  let knockedCount=0;
+  bowlingLater(()=>{
+    knockedCount=chooseBowlingPinCount(aim,power);
+    knockBowlingPins(knockedCount,aim);
+    if(knockedCount)playBowlingPinCrash(knockedCount);
+  },Math.max(250,duration-130));
+  bowlingLater(()=>recordBowlingRoll(knockedCount),duration+480);
+}
+function recordBowlingRoll(pins){
+  if(bowlingFinished)return;
+  const frame=bowlingFrames[bowlingFrameIndex];
+  frame.push(pins);
+  let resetRack=false;
+  let completedGame=false;
+  if(bowlingFrameIndex<9){
+    if(frame[0]===10||frame.length===2){
+      bowlingFrameIndex+=1;
+      resetRack=true;
+    }
+  }else if(frame.length===1){
+    if(frame[0]===10)resetRack=true;
+  }else if(frame.length===2){
+    if(frame[0]===10){
+      if(frame[1]===10)resetRack=true;
+    }else if(frame[0]+frame[1]===10)resetRack=true;
+    else completedGame=true;
+  }else completedGame=true;
+  renderBowlingScorecard();
+  if(completedGame){
+    bowlingFinished=true;bowlingBusy=false;
+    document.getElementById('bowlingLane')?.classList.add('finished');
+    renderBowlingScorecard();
+    return;
+  }
+  bowlingLater(()=>{
+    if(resetRack)bowlingStandingPins=new Set(BOWLING_PIN_LAYOUT.map((_,index)=>index));
+    renderBowlingPins();
+    resetBowlingBall(false);
+    bowlingBusy=false;
+    document.getElementById('bowlingLane')?.classList.remove('busy');
+  },720);
 }
 
 // Security alarm keypad

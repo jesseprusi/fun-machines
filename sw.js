@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-machines.2';
+const APP_VERSION = '0.5.0-bowling.5';
 const IS_PREVIEW = new URL(self.registration.scope).pathname.includes('/rc/');
 const CACHE_PREFIX = IS_PREVIEW ? 'fm-preview-' : 'fun-machines-prod-';
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
@@ -6,8 +6,8 @@ const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=0.5.0-machines.2",
-  "./app.js?v=0.5.0-machines.2",
+  "./styles.css?v=0.5.0-bowling.5",
+  "./app.js?v=0.5.0-bowling.5",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",
@@ -45,6 +45,7 @@ const PRECACHE_URLS = [
   "./assets/icon-512.png",
   "./assets/pepsi_machine.png",
   "./assets/Yodel.m4a",
+  "./assets/bowling-strike.wav",
   "./assets/race/butterfly-karner-blue.jpg",
   "./assets/race/IMAGE_CREDITS.md",
   "./assets/race/butterfly-monarch.jpg",
