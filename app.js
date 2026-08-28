@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-pushover.9';
+const APP_VERSION = '0.5.0-machines.2';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -21,15 +21,15 @@ const PRODUCT_POPUP_IMAGES = {
   'Sprite':'assets/popup_sprite.png',
   'Mellow Yellow':'assets/popup_mellow_yellow.png',
   'Dasani':'assets/popup_dasani.png',
-  'Pepsi':'assets/popup_pepsi.png',
-  'Pepsi Zero Sugar':'assets/popup_pepsi_zero.png',
-  'Diet Pepsi':'assets/popup_diet_pepsi.png',
-  'Dr Pepper':'assets/popup_dr_pepper.png',
-  'Gatorade':'assets/popup_gatorade.png',
+  'Pepsi':'assets/P1.png',
+  'Pepsi Zero Sugar':'assets/P2.png',
+  'Diet Pepsi':'assets/P3.png',
+  'Dr Pepper':'assets/P4.png',
+  'Gatorade':'assets/P5.png',
   'Brisk Iced Tea':'assets/P6.png',
-  'Mountain Dew':'assets/popup_mountain_dew.png',
-  'Mountain Dew Zero Sugar':'assets/popup_mountain_dew_zero.png',
-  'Crush Orange':'assets/popup_crush.png',
+  'Mountain Dew':'assets/P7.png',
+  'Mountain Dew Zero Sugar':'assets/P8.png',
+  'Crush Orange':'assets/P9.png',
   '7UP':'assets/P10.png',
   'Aquafina':'assets/P11.png'
 };
@@ -51,7 +51,7 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','pepsiScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen','pushoverScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen','pushoverScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
@@ -150,7 +150,7 @@ function stopAllSounds(){
   activeOscillators.clear();
 }
 function formatCents(c){return (c/100).toFixed(2)}
-function setCredit(c){credit=c; const cv=document.getElementById('creditValue'); if(cv) cv.textContent=formatCents(credit); const mc=document.getElementById('modalCredit'); if(mc) mc.textContent=formatCents(credit); const pc=document.getElementById('pepsiCreditValue'); if(pc) pc.textContent=formatCents(credit);}
+function setCredit(c){credit=c; const cv=document.getElementById('creditValue'); if(cv) cv.textContent=formatCents(credit); const mc=document.getElementById('modalCredit'); if(mc) mc.textContent=formatCents(credit);}
 
 function renderCoordLabels(){
   const grid=document.getElementById('coordGrid');
@@ -170,16 +170,9 @@ function pointInsideElement(x,y,el){
   return x>=r.left && x<=r.right && y>=r.top && y<=r.bottom;
 }
 
-function acceptMoney(button){
+function acceptMoney(button,targetId){
   setCredit(credit + parseInt(button.dataset.value,10));
   coinSound();
-  if(button.dataset.target==='pepsiFace'){
-    const note=document.getElementById('pepsiNote');
-    if(note) note.textContent='Now tap a drink directly on the machine.';
-  }else{
-    const note=document.querySelector('.coke-note');
-    if(note) note.textContent='Tap the machine to choose a drink.';
-  }
 }
 
 function attachMoneyPointerDrag(button){
@@ -187,8 +180,11 @@ function attachMoneyPointerDrag(button){
     if(ev.button !== undefined && ev.button !== 0) return;
     ev.preventDefault();
 
-    const target=document.getElementById(button.dataset.target);
-    if(!target) return;
+    const targets=(button.dataset.targets||button.dataset.target||'')
+      .split(' ')
+      .map(id=>document.getElementById(id))
+      .filter(Boolean);
+    if(!targets.length) return;
 
     const ghost=button.cloneNode(true);
     ghost.classList.add('money-drag-ghost');
@@ -203,7 +199,7 @@ function attachMoneyPointerDrag(button){
     const moveGhost=(x,y)=>{
       ghost.style.left=x+'px';
       ghost.style.top=y+'px';
-      target.classList.toggle('money-target-active', pointInsideElement(x,y,target));
+      targets.forEach(target=>target.classList.toggle('money-target-active', pointInsideElement(x,y,target)));
     };
 
     moveGhost(ev.clientX,ev.clientY);
@@ -218,13 +214,13 @@ function attachMoneyPointerDrag(button){
       button.removeEventListener('pointermove',onMove);
       button.removeEventListener('pointerup',finish);
       button.removeEventListener('pointercancel',cancel);
-      target.classList.remove('money-target-active');
+      targets.forEach(target=>target.classList.remove('money-target-active'));
 
-      const accepted=pointInsideElement(e.clientX,e.clientY,target);
+      const acceptedTarget=targets.find(target=>pointInsideElement(e.clientX,e.clientY,target));
       ghost.remove();
 
-      if(accepted){
-        acceptMoney(button);
+      if(acceptedTarget){
+        acceptMoney(button,acceptedTarget.id);
       }
     };
 
@@ -232,7 +228,7 @@ function attachMoneyPointerDrag(button){
       button.removeEventListener('pointermove',onMove);
       button.removeEventListener('pointerup',finish);
       button.removeEventListener('pointercancel',cancel);
-      target.classList.remove('money-target-active');
+      targets.forEach(target=>target.classList.remove('money-target-active'));
       ghost.remove();
     };
 
@@ -259,8 +255,8 @@ function renderMoneyBank(){
     b.draggable=false;
     b.dataset.type=type;
     b.dataset.value=val;
-    b.dataset.target='machineFace';
-    b.setAttribute('aria-label', `${val===100?'One dollar':val+' cent coin'}; drag onto Coke machine or press to add`);
+    b.dataset.targets='machineFace pepsiFace';
+    b.setAttribute('aria-label', `${val===100?'One dollar':val+' cent coin'}; drag onto either vending machine or press to add`);
     b.innerHTML=ART[art];
     attachMoneyPointerDrag(b);
     bank.appendChild(b);
@@ -273,42 +269,25 @@ function onMachineFaceLeave(ev){document.getElementById('machineFace').classList
 function onMachineFaceDrop(ev){ev.preventDefault();document.getElementById('machineFace').classList.remove('drop-over');const data=safeMoneyData(ev);if(!data){errorSound();return;}setCredit(credit + parseInt(data.value,10));coinSound();}
 function resetMoney(){setCredit(0);currentCode='';updateKeypadDisplay();document.getElementById('popupNote').textContent='';}
 
-function openMachine(id){renderMoneyBank();resetMoney();showScreen('machineScreen');}
-function onMachineFaceClick(){if(credit<=0){document.querySelector('.coke-note').textContent='Add any amount of money onto the machine first.';errorSound();return;}openKeypad();}
+function openMachine(){renderMoneyBank();resetMoney();renderPepsiHotspots();showScreen('machineScreen');}
+function onMachineFaceClick(){if(credit<=0){errorSound();return;}openKeypad();}
 function openKeypad(){keypadReturnFocus=document.activeElement===document.body?document.getElementById('machineFace'):document.activeElement;currentCode='';updateKeypadDisplay();document.getElementById('popupNote').textContent='';document.getElementById('keypadModal').classList.add('open');document.getElementById('modalCredit').textContent=formatCents(credit);requestAnimationFrame(()=>document.getElementById('keypadCloseButton')?.focus());}
 function closeKeypad(restoreFocus=true){document.getElementById('keypadModal').classList.remove('open');if(restoreFocus) keypadReturnFocus?.focus?.();keypadReturnFocus=null;}
 function closeBottlePopup(restoreFocus=true){document.getElementById('bottlePopup').classList.remove('open');document.getElementById('dispensedItem').classList.remove('drop');if(restoreFocus) bottleReturnFocus?.focus?.();bottleReturnFocus=null;}
+function popupImageMarkup(product){const src=PRODUCT_POPUP_IMAGES[product.name]||product.img;const imageClass=/assets\/P\d+\.png$/.test(src)?' class="machine-window-product"':'';return `<img${imageClass} src="${src}" alt="${product.name}">`;}
 function updateKeypadDisplay(){document.getElementById('keypadDisplay').textContent=currentCode || '--';}
 function pressKey(key){if(key==='CLR'){currentCode='';updateKeypadDisplay();document.getElementById('popupNote').textContent='';return;}if(key==='OK'){attemptDispense();return;}if(currentCode.length===0 && /[ABC]/.test(key)){currentCode=key;clickBeep();} else if(currentCode.length===1 && /[1-6]/.test(key)){currentCode+=key;clickBeep();} else {errorSound();} updateKeypadDisplay();}
 function attemptDispense(){const note=document.getElementById('popupNote');const product=PRODUCT_MAP[currentCode];if(!product){note.textContent='Enter a valid code like A1 or B3.';errorSound();return;}if(credit<=0){note.textContent='Add money first.';errorSound();return;}setCredit(Math.max(0, credit-PRICE_CENTS));dispenseProduct(product);note.textContent=`${product.name} dispensing...`;setTimeout(()=>closeKeypad(false),300);}
-function dispenseProduct(product){bottleReturnFocus=keypadReturnFocus||document.activeElement;tone(150,.35,'sawtooth',.03);tone(110,.4,'sawtooth',.025,.18);const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');requestAnimationFrame(()=>document.getElementById('bottlePopupCloseButton')?.focus());void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.querySelector('.coke-note').textContent=`Purchased: ${product.name}`;},340);},250)}
+function dispenseProduct(product){bottleReturnFocus=keypadReturnFocus||document.activeElement;tone(150,.35,'sawtooth',.03);tone(110,.4,'sawtooth',.025,.18);const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=popupImageMarkup(product);item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');requestAnimationFrame(()=>document.getElementById('bottlePopupCloseButton')?.focus());void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);},340);},250)}
 
 
-function openPepsiMachine(){renderPepsiMoneyBank();resetMoney();renderPepsiHotspots();showScreen('pepsiScreen');}
-function renderPepsiMoneyBank(){
-  const bank=document.getElementById('pepsiMoneyBank');
-  bank.innerHTML='';
-  const items=[['nickel','coin',5],['dime','coin',10],['quarter','coin',25],['dollar','bill',100]];
-  items.forEach(([art,type,val],i)=>{
-    const b=document.createElement('button');
-    b.className=`money ${type}`;
-    b.type='button';
-    b.draggable=false;
-    b.dataset.type=type;
-    b.dataset.value=val;
-    b.dataset.target='pepsiFace';
-    b.setAttribute('aria-label', `${val===100?'One dollar':val+' cent coin'}; drag onto Pepsi machine or press to add`);
-    b.innerHTML=ART[art];
-    attachMoneyPointerDrag(b);
-    bank.appendChild(b);
-  });
-}
+function openPepsiMachine(){openMachine();}
 function onPepsiFaceOver(ev){ev.preventDefault();document.getElementById('pepsiFace').classList.add('drop-over');}
 function onPepsiFaceLeave(ev){document.getElementById('pepsiFace').classList.remove('drop-over');}
-function onPepsiFaceDrop(ev){ev.preventDefault();document.getElementById('pepsiFace').classList.remove('drop-over');const data=safeMoneyData(ev);if(!data){errorSound();return;}setCredit(credit + parseInt(data.value,10));coinSound();document.getElementById('pepsiNote').textContent='Now tap a drink directly on the machine.';}
+function onPepsiFaceDrop(ev){ev.preventDefault();document.getElementById('pepsiFace').classList.remove('drop-over');const data=safeMoneyData(ev);if(!data){errorSound();return;}setCredit(credit + parseInt(data.value,10));coinSound();}
 function renderPepsiHotspots(){const host=document.getElementById('pepsiHotspots'); if(!host || host.dataset.ready==='1') return; host.dataset.ready='1'; const spots=[['P1',5.3,26.1,14.8,12.7],['P2',22.9,26.1,15.0,12.7],['P3',5.3,40.8,14.8,12.7],['P4',22.9,40.8,15.0,12.7],['P5',5.3,55.6,14.8,12.9],['P6',22.9,55.6,15.0,12.9],['P7',62.0,26.1,15.1,12.7],['P8',79.8,26.1,15.1,12.7],['P9',62.0,40.8,15.1,12.7],['P10',79.8,40.8,15.1,12.7],['P11',62.0,55.6,15.1,12.9],['P12',79.8,55.6,15.1,12.9]]; spots.forEach(([code,left,top,w,h])=>{const b=document.createElement('button'); b.className='pepsi-select'; b.style.left=left+'%'; b.style.top=top+'%'; b.style.width=w+'%'; b.style.height=h+'%'; b.title=PEPSI_PRODUCT_MAP[code]?.name||code; b.setAttribute('aria-label',PEPSI_PRODUCT_MAP[code]?.name||code); b.onclick=(e)=>{e.stopPropagation(); choosePepsiProduct(code)}; host.appendChild(b);});}
-function choosePepsiProduct(code){if(credit<=0){document.getElementById('pepsiNote').textContent='Add money first.'; errorSound(); return;} const product=PEPSI_PRODUCT_MAP[code]; setCredit(Math.max(0, credit-PRICE_CENTS)); dispensePepsiProduct(product);} 
-function dispensePepsiProduct(product){bottleReturnFocus=document.activeElement;const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=`<img src="${PRODUCT_POPUP_IMAGES[product.name] || product.img}" alt="${product.name}">`;item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');requestAnimationFrame(()=>document.getElementById('bottlePopupCloseButton')?.focus());void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);document.getElementById('pepsiNote').textContent=`Purchased: ${product.name}`;},340);},250)}
+function choosePepsiProduct(code){if(credit<=0){errorSound(); return;} const product=PEPSI_PRODUCT_MAP[code]; setCredit(Math.max(0, credit-PRICE_CENTS)); dispensePepsiProduct(product);}
+function dispensePepsiProduct(product){bottleReturnFocus=document.activeElement;const item=document.getElementById('dispensedItem');document.getElementById('bottlePopupTitle').textContent=product.name;item.innerHTML=popupImageMarkup(product);item.classList.remove('drop');document.getElementById('bottlePopup').classList.add('open');requestAnimationFrame(()=>document.getElementById('bottlePopupCloseButton')?.focus());void item.offsetWidth;setTimeout(()=>{item.classList.add('drop');tone(95,.12,'square',.08);setTimeout(()=>{ding();speak(product.name);},340);},250)}
 
 // Elevator logic
 const floors=['L',...Array.from({length:20},(_,i)=>String(i+1))];

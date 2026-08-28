@@ -25,6 +25,8 @@ button{font:inherit;touch-action:manipulation}
 .card-asset img,.card-asset svg{max-width:100%;max-height:100%;display:block;object-fit:contain}
 .card-asset img.thumb{width:auto;height:340px;max-width:100%;object-fit:contain}
 .card-asset .thumb{border-radius:16px;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.dual-machine-card-asset{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dual-machine-card-asset img.thumb{width:100%;height:340px;min-width:0}
 
 /* elevator */
 .elevator-preview{position:relative;height:340px;cursor:pointer;display:grid;place-items:center}
@@ -51,7 +53,7 @@ button{font:inherit;touch-action:manipulation}
 .floor-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .panel-btn{min-height:48px;font-size:18px;padding:10px}.panel-btn.queued{background:#ffd84d}
 
-/* coke page */
+/* vending machines page */
 .machine-proto{flex:1;min-height:0;display:grid;grid-template-columns:minmax(260px,620px) 170px;gap:18px;align-items:start;justify-content:center;padding:6px 6px 18px;overflow:auto}
 @media(max-width:960px){.machine-proto{grid-template-columns:1fr;justify-items:center}.money-rail{flex-direction:row;flex-wrap:wrap;justify-content:center}}
 .machine-wrap{position:relative;width:min(620px,64vw);background:transparent;text-align:center}
@@ -62,16 +64,34 @@ button{font:inherit;touch-action:manipulation}
 .bottle-popup-backdrop.open{display:flex}
 .bottle-popup{width:min(420px,92vw);background:#fff;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.28);padding:20px;text-align:center}
 .bottle-popup h3{margin:6px 0 10px;font-size:28px}
-.bottle-popup .dispensed{max-width:180px;max-height:300px;opacity:0;transform:translateY(-60px);margin:8px auto 14px}
+.bottle-popup .dispensed{width:min(240px,70vw);height:min(340px,52vh);display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(-60px);margin:8px auto 14px}
 .bottle-popup .dispensed.drop{animation:drop .72s cubic-bezier(.2,.8,.3,1.2) forwards}
 @keyframes drop{to{transform:translateY(0);opacity:1}}
-.coke-note{margin-top:10px;text-align:center;font-size:14px;opacity:.7}
 .money-rail{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:8px}
+#moneyBank{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:100%}
 .money{background:transparent;padding:0;box-shadow:none;cursor:grab}
 .money svg{display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
 .money.coin svg{width:82px;height:82px}.money.bill svg{width:142px;height:auto}.money.used{opacity:.32;filter:grayscale(1)}
 .credit-box{width:100%;background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:12px;text-align:center;font-weight:900;font-size:22px}
 .helper-box{width:100%;background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:10px;font-size:13px;line-height:1.25;text-align:center;color:#4b6478}
+
+.dual-machine-proto{
+  grid-template-columns:minmax(230px,1fr) minmax(160px,180px) minmax(230px,1fr);
+  gap:14px;
+  align-items:start;
+  width:100%;
+  min-width:650px;
+}
+.dual-machine-proto .machine-wrap{width:100%}
+.dual-machine-proto .machine-face img{height:min(65vh,520px)}
+.dual-machine-proto .money-rail{width:100%;padding-top:0;flex-direction:column;flex-wrap:nowrap}
+.dual-machine-proto .money.coin svg{width:72px;height:72px}
+.dual-machine-proto .money.bill svg{width:142px}
+@media(max-width:760px){
+  .dual-machine-proto{grid-template-columns:minmax(220px,1fr) 150px minmax(220px,1fr);min-width:618px;gap:10px}
+  .dual-machine-proto .money.coin svg{width:66px;height:66px}
+  .dual-machine-proto .money.bill svg{width:132px}
+}
 
 .modal-backdrop{position:fixed;inset:0;background:rgba(11,20,30,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
 .modal-backdrop.open{display:flex}
@@ -98,7 +118,8 @@ button{font:inherit;touch-action:manipulation}
 .coord-label{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);color:#b00000;border-radius:8px;padding:2px 6px;font-weight:900;font-size:14px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.18)}
 .keypad-grid-v11{grid-template-columns:repeat(3,1fr)}
 .keypad-grid-v11 button:last-child{grid-column:span 2}
-.bottle-popup .dispensed img{display:block;max-width:100%;max-height:300px;margin:0 auto;border-radius:16px}
+.bottle-popup .dispensed img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;margin:0 auto;padding:4px}
+.bottle-popup .dispensed img.machine-window-product{clip-path:inset(0 0 12% 0)}
 @media(max-width:960px){.coord-label{font-size:11px;padding:2px 4px}}
 
 
@@ -338,29 +359,29 @@ html, body {
 
 /* 0.1.0 RC4 machine-page sizing */
 @media (max-width: 1180px){
-  .machine-proto{
+  .machine-proto:not(.dual-machine-proto){
     grid-template-columns:minmax(240px,560px) 160px;
     gap:14px;
   }
-  .machine-wrap{
+  .machine-proto:not(.dual-machine-proto) .machine-wrap{
     width:min(560px,62vw);
   }
-  .machine-face img{
+  .machine-proto:not(.dual-machine-proto) .machine-face img{
     height:min(64vh,500px);
   }
 }
 @media (max-width: 920px){
-  .machine-proto{
+  .machine-proto:not(.dual-machine-proto){
     grid-template-columns:1fr;
     justify-items:center;
   }
-  .machine-wrap{
+  .machine-proto:not(.dual-machine-proto) .machine-wrap{
     width:min(520px,92vw);
   }
-  .machine-face img{
+  .machine-proto:not(.dual-machine-proto) .machine-face img{
     height:min(58vh,440px);
   }
-  .money-rail{
+  .machine-proto:not(.dual-machine-proto) .money-rail{
     width:min(520px,92vw);
     justify-content:center;
   }

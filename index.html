@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0-pushover.9">
+  <link rel="stylesheet" href="./styles.css?v=0.5.0-machines.2">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -31,13 +31,12 @@
         </div>
       </div>
     </div>
-    <button class="card-btn" onclick="openMachine('cola')">
-      <div class="card-title">Coke Machine</div>
-      <div class="card-asset"><img class="thumb" src="assets/coke_machine.png" alt="Coke machine"></div>
-    </button>
-    <button class="card-btn" onclick="openPepsiMachine()">
-      <div class="card-title">Pepsi Machine</div>
-      <div class="card-asset"><img class="thumb" src="assets/pepsi_machine.png" alt="Pepsi machine"></div>
+    <button class="card-btn" onclick="openMachine()">
+      <div class="card-title">Vending Machines</div>
+      <div class="card-asset dual-machine-card-asset">
+        <img class="thumb" src="assets/coke_machine.png" alt="Coke machine">
+        <img class="thumb" src="assets/pepsi_machine.png" alt="Pepsi machine">
+      </div>
     </button>
     <button class="card-btn" onclick="openWheel()">
       <div class="card-title">Wheel of Fortune</div>
@@ -144,37 +143,24 @@
 </section>
 
 <section id="machineScreen" class="screen">
-  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><div style="flex:1"></div><div style="width:54px"></div></div>
-  <div class="machine-proto">
-    <div class="machine-wrap">
+  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><h1 class="title">Vending Machines</h1><div style="width:54px"></div></div>
+  <div class="machine-proto dual-machine-proto">
+    <div class="machine-wrap coke-machine-wrap">
       <div id="machineFace" class="machine-face" role="button" tabindex="0" aria-label="Open Coke drink selection keypad" onclick="onMachineFaceClick()" ondragover="onMachineFaceOver(event)" ondragleave="onMachineFaceLeave(event)" ondrop="onMachineFaceDrop(event)">
         <img src="assets/coke_machine.png" alt="Coke vending machine">
         <div id="coordGrid" class="coord-grid"></div>
       </div>
-      <div class="coke-note">Drag money onto the machine. Then tap the machine to bring up the keypad.</div>
     </div>
-    <div class="money-rail">
+    <div class="money-rail" aria-label="Shared money for both vending machines">
       <div class="credit-box">$<span id="creditValue">0.00</span></div>
-      <div class="helper-box">Drag the coin or dollar icons anywhere onto the front of the machine. Any amount greater than $0.00 allows a purchase.</div>
+      <div class="helper-box">Drag money onto either machine. The balance works for both.</div>
       <div id="moneyBank"></div>
     </div>
-  </div>
-</section>
-
-<section id="pepsiScreen" class="screen">
-  <div class="topbar"><button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button><div style="flex:1"></div><div style="width:54px"></div></div>
-  <div class="machine-proto">
-    <div class="machine-wrap">
+    <div class="machine-wrap pepsi-machine-wrap">
       <div id="pepsiFace" class="machine-face" ondragover="onPepsiFaceOver(event)" ondragleave="onPepsiFaceLeave(event)" ondrop="onPepsiFaceDrop(event)">
         <img src="assets/pepsi_machine.png" alt="Pepsi vending machine">
         <div id="pepsiHotspots" class="pepsi-hotspots"></div>
       </div>
-      <div id="pepsiNote" class="coke-note">Drag money onto the machine. Then tap a drink directly on the machine image.</div>
-    </div>
-    <div class="money-rail">
-      <div class="credit-box">$<span id="pepsiCreditValue">0.00</span></div>
-      <div class="helper-box">Tap a drink window directly on the machine after you add money.</div>
-      <div id="pepsiMoneyBank"></div>
     </div>
   </div>
 </section>
@@ -440,6 +426,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.5.0-pushover.9"></script>
+<script src="./app.js?v=0.5.0-machines.2"></script>
 </body>
 </html>
