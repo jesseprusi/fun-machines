@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-bowling.7';
+const APP_VERSION = '0.5.0-bowling.8';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -1891,11 +1891,14 @@ function bowlingBallKey(event){if(!['Enter',' '].includes(event.key))return;even
 function chooseBowlingPinCount(aim,power){
   const available=bowlingStandingPins.size;
   if(!available||Math.abs(aim)>1.12)return 0;
-  const accuracy=Math.max(0,1-Math.abs(aim)*.72);
+  const nearestPinDistance=Math.min(...[...bowlingStandingPins].map(index=>Math.abs((BOWLING_PIN_LAYOUT[index].left-50)/32-aim)));
+  const accuracy=available===10?Math.max(0,1-Math.abs(aim)*.72):Math.max(0,1-nearestPinDistance*.9);
   if(available===10&&power>.76&&Math.abs(aim)<.16&&Math.random()<.58)return 10;
   const quality=Math.max(.08,power*accuracy);
   const expected=available*(.18+.78*quality)+(Math.random()-.5)*2.6;
-  return Math.max(0,Math.min(available,Math.round(expected)));
+  let knocked=Math.max(0,Math.min(available,Math.round(expected)));
+  if(available<10&&power>=.35&&nearestPinDistance<=.2)knocked=Math.max(1,knocked);
+  return knocked;
 }
 function knockBowlingPins(count,aim){
   const candidates=[...bowlingStandingPins].sort((a,b)=>{
@@ -1920,17 +1923,19 @@ function launchBowlingBall(aim,power){
   primeBowlingAudio();
   lane.classList.add('busy');
   const duration=Math.round(900-power*330);
-  const targetX=Math.max(-lane.clientWidth*.34,Math.min(lane.clientWidth*.34,aim*lane.clientWidth*.26));
-  const targetY=-(lane.clientHeight-154);
+  const pinDeck=document.querySelector('.bowling-pin-deck');
+  const pinSpread=(pinDeck?.clientWidth||lane.clientWidth*.38)*.32;
+  const targetX=Math.max(-pinSpread*1.25,Math.min(pinSpread*1.25,aim*pinSpread));
+  const targetY=-(lane.clientHeight-95);
   ball.classList.remove('dragging');
   ball.style.transition=`transform ${duration}ms cubic-bezier(.18,.65,.3,1)`;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{ball.style.transform=`translate(${targetX}px, ${targetY}px) rotate(${720+power*540}deg)`;}));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ball.style.transform=`translate(${targetX}px, ${targetY}px) rotate(${720+power*540}deg) scale(.46)`;}));
   let knockedCount=0;
   bowlingLater(()=>{
     knockedCount=chooseBowlingPinCount(aim,power);
     knockBowlingPins(knockedCount,aim);
     if(knockedCount)playBowlingPinCrash(knockedCount);
-  },Math.max(250,duration-130));
+  },Math.max(250,duration-45));
   bowlingLater(()=>recordBowlingRoll(knockedCount),duration+480);
 }
 function recordBowlingRoll(pins){
