@@ -859,6 +859,14 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
   box-shadow:var(--shadow),inset 0 0 0 3px rgba(255,255,255,.7);
 }
 .rocket-control-title{font-weight:1000;letter-spacing:2px;color:#49677f;text-align:center;}
+.rocket-duration-picker{width:min(310px,100%);display:grid;gap:8px;}
+.rocket-duration-label{text-align:center;color:#49677f;font-size:13px;font-weight:1000;letter-spacing:1.2px;}
+.rocket-duration-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.rocket-duration-btn{min-height:54px;padding:6px;border:4px solid #9aa9b7;border-radius:15px;background:linear-gradient(#fff,#dfe8f0);color:#28445e;box-shadow:0 4px 0 #718292;font:1000 24px/1 ui-monospace,SFMono-Regular,Consolas,monospace;cursor:pointer;}
+.rocket-duration-btn.active{border-color:#18853a;background:linear-gradient(#55d873,#20a946);color:#fff;box-shadow:0 4px 0 #10682c,0 0 0 3px rgba(38,184,76,.18);}
+.rocket-duration-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #718292;}
+.rocket-duration-btn.active:active:not(:disabled){box-shadow:0 1px 0 #10682c;}
+.rocket-duration-btn:disabled{cursor:wait;opacity:.62;}
 .rocket-countdown{
   width:min(300px,100%);min-height:150px;
   display:grid;place-items:center;
@@ -937,6 +945,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
 @media(max-height:650px) and (min-width:901px){
   .rocket-page{gap:14px;padding-bottom:8px;}
   .rocket-controls{padding:16px;gap:13px;}
+  .rocket-duration-picker{gap:5px}.rocket-duration-btn{min-height:44px;font-size:20px;}
   .rocket-countdown{min-height:100px;font-size:48px;}
   .rocket-start-btn{min-height:62px;font-size:22px;}
   .rocket-launch-stage{min-height:410px;}

@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-bowling.8';
+const APP_VERSION = '0.5.0-rocket.1';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -863,6 +863,21 @@ function finishBigWheel(value){
 // Rocket Ship
 let rocketRunId=0;
 let rocketCounting=false;
+let rocketCountdownSeconds=10;
+
+function renderRocketCountdownOptions(){
+  document.querySelectorAll('[data-rocket-countdown]').forEach(button=>{
+    const selected=Number(button.dataset.rocketCountdown)===rocketCountdownSeconds;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-pressed',String(selected));
+    button.disabled=rocketCounting;
+  });
+}
+function selectRocketCountdown(seconds){
+  if(rocketCounting||![10,20,30].includes(seconds))return;
+  rocketCountdownSeconds=seconds;
+  renderRocketCountdownOptions();
+}
 
 function resetRocket(){
   rocketRunId++;
@@ -872,6 +887,7 @@ function resetRocket(){
   if(display){display.textContent='READY';display.classList.remove('liftoff','message');}
   const button=document.getElementById('rocketStartButton');
   if(button){button.disabled=false;button.textContent='Start Count Down';}
+  renderRocketCountdownOptions();
 }
 function abortRocket(){
   resetRocket();
@@ -884,17 +900,19 @@ function openRocket(){
 async function startRocketCountdown(){
   if(rocketCounting)return;
   rocketCounting=true;
+  renderRocketCountdownOptions();
   const run=++rocketRunId;
   const alive=()=>run===rocketRunId;
   const display=document.getElementById('rocketCountdown');
   const button=document.getElementById('rocketStartButton');
   const rocket=document.getElementById('rocketShip');
+  const countdownSeconds=rocketCountdownSeconds;
   if(button){button.disabled=true;button.textContent='Counting Down…';}
   if(display)display.classList.remove('liftoff','message');
   rocket?.classList.remove('launched');
   if(rocket)void rocket.offsetWidth;
 
-  for(let number=10;number>=1;number--){
+  for(let number=countdownSeconds;number>=1;number--){
     if(!alive())return;
     if(display)display.textContent=String(number);
     tone(number<=3?980:680,.12,'square',number<=3?.075:.045);
@@ -912,6 +930,7 @@ async function startRocketCountdown(){
   await sleep(3600);
   if(!alive())return;
   rocketCounting=false;
+  renderRocketCountdownOptions();
   if(display){display.textContent='LAUNCHED!';display.classList.remove('liftoff');display.classList.add('message');}
   if(button){button.disabled=false;button.textContent='Launch Again';}
 }

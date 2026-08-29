@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0-bowling.8">
+  <link rel="stylesheet" href="./styles.css?v=0.5.0-rocket.1">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -274,6 +274,14 @@
   <div class="rocket-page">
     <div class="rocket-controls">
       <div class="rocket-control-title">MISSION CONTROL</div>
+      <div class="rocket-duration-picker">
+        <div class="rocket-duration-label">COUNTDOWN SECONDS</div>
+        <div class="rocket-duration-options" role="group" aria-label="Countdown length">
+          <button class="rocket-duration-btn active" type="button" data-rocket-countdown="10" aria-pressed="true" onclick="selectRocketCountdown(10)">10</button>
+          <button class="rocket-duration-btn" type="button" data-rocket-countdown="20" aria-pressed="false" onclick="selectRocketCountdown(20)">20</button>
+          <button class="rocket-duration-btn" type="button" data-rocket-countdown="30" aria-pressed="false" onclick="selectRocketCountdown(30)">30</button>
+        </div>
+      </div>
       <div id="rocketCountdown" class="rocket-countdown" aria-live="assertive">READY</div>
       <button id="rocketStartButton" class="rocket-start-btn" type="button" onclick="startRocketCountdown()">Start Count Down</button>
     </div>
@@ -463,6 +471,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.5.0-bowling.8"></script>
+<script src="./app.js?v=0.5.0-rocket.1"></script>
 </body>
 </html>
