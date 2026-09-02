@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-rocket.1';
+const APP_VERSION = '0.6.0-basketball.9';
 const ART = {
   elevatorShell:`<svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#9ea8af"/><stop offset=".5" stop-color="#e9edef"/><stop offset="1" stop-color="#8f98a0"/></linearGradient></defs><rect x="22" y="20" width="276" height="380" rx="18" fill="#bfc7ce" stroke="#6d767d" stroke-width="10"/><rect x="60" y="68" width="180" height="250" fill="#6a737a" stroke="#4e565d" stroke-width="6"/><rect x="245" y="130" width="28" height="74" rx="8" fill="#2b2f33"/><circle cx="259" cy="147" r="8" fill="#7ee37e"/><polygon points="259,166 251,178 267,178" fill="#f7d049"/><polygon points="259,194 251,182 267,182" fill="#f7d049"/><rect x="126" y="30" width="66" height="24" rx="6" fill="#111"/><text x="159" y="48" text-anchor="middle" font-size="18" font-family="monospace" fill="#ff5e47">L</text><text x="159" y="362" text-anchor="middle" font-size="28" font-family="Arial" fill="#39454d" font-weight="700">ELEVATOR</text></svg>`,
   nickel:`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="35%" cy="30%"><stop offset="0%" stop-color="#fff"/><stop offset="55%" stop-color="#e1e6eb"/><stop offset="100%" stop-color="#aab3bc"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#g1)" stroke="#85909a" stroke-width="5"/><circle cx="80" cy="80" r="58" fill="none" stroke="#f6f8fa" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-size="34" font-family="Arial" fill="#5d6770" font-weight="700">5¢</text></svg>`,
@@ -51,7 +51,7 @@ let wheelResultReturnFocus = null;
 function showScreen(id){
   const active=document.querySelector('.screen.active');
   const activeId=active?.id;
-  const enteringNonElevatorMachine=['machineScreen','bowlingScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen','pushoverScreen'].includes(id);
+  const enteringNonElevatorMachine=['machineScreen','bowlingScreen','basketballScreen','wheelScreen','alarmScreen','bigWheelScreen','rocketScreen','plinkoScreen','cliffhangerScreen','raceScreen','pushoverScreen'].includes(id);
   if((activeId==='elevatorScreen' && id!=='elevatorScreen') || enteringNonElevatorMachine){
     abortElevator();
   }
@@ -63,6 +63,7 @@ function showScreen(id){
   if(activeId==='raceScreen' && id!=='raceScreen') abortRace();
   if(activeId==='pushoverScreen' && id!=='pushoverScreen') abortPushover();
   if(activeId==='bowlingScreen' && id!=='bowlingScreen') abortBowling();
+  if(activeId==='basketballScreen' && id!=='basketballScreen') abortBasketball();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
@@ -1994,6 +1995,339 @@ function recordBowlingRoll(pins){
   },720);
 }
 
+// Basketball
+const BASKETBALL_HIGH_SCORE_KEY='funMachinesBasketballHighScore';
+const BASKETBALL_GAME_DURATION_MS=60000;
+function loadBasketballHighScore(){
+  try{return Math.max(0,Number.parseInt(localStorage.getItem(BASKETBALL_HIGH_SCORE_KEY)||'0',10)||0);}catch(e){return 0;}
+}
+let basketballScore=0;
+let basketballHighScore=loadBasketballHighScore();
+let basketballTimeRemaining=60;
+let basketballClockTimer=null;
+let basketballClockEnd=0;
+let basketballClockRunning=false;
+let basketballExpired=false;
+let basketballBusy=false;
+let basketballDragPointer=null;
+let basketballDragStartX=0;
+let basketballDragStartY=0;
+let basketballDragX=0;
+let basketballDragY=0;
+let basketballTimers=[];
+let basketballAnimation=null;
+let basketballRunId=0;
+let basketballCountdownBuffer=null;
+let basketballCountdownLoading=null;
+let basketballCountdownSource=null;
+let basketballCountdownPlaybackStarted=false;
+
+function clearBasketballTimers(){basketballTimers.forEach(clearTimeout);basketballTimers=[];}
+function basketballLater(fn,delay){const runId=basketballRunId;const timer=setTimeout(()=>{basketballTimers=basketballTimers.filter(item=>item!==timer);if(runId===basketballRunId)fn();},delay);basketballTimers.push(timer);return timer;}
+function renderBasketballScore(){
+  const score=document.getElementById('basketballScore');
+  const highScore=document.getElementById('basketballHighScore');
+  const time=document.getElementById('basketballTime');
+  if(score)score.textContent=String(basketballScore);
+  if(highScore)highScore.textContent=String(basketballHighScore);
+  if(time)time.textContent=String(basketballTimeRemaining);
+  time?.closest('.basketball-clock')?.classList.toggle('urgent',basketballClockRunning&&basketballTimeRemaining<=10);
+}
+function saveBasketballHighScore(){
+  if(basketballScore<=basketballHighScore)return;
+  basketballHighScore=basketballScore;
+  try{localStorage.setItem(BASKETBALL_HIGH_SCORE_KEY,String(basketballHighScore));}catch(e){}
+  renderBasketballScore();
+}
+function loadBasketballCountdownAudio(){
+  if(basketballCountdownBuffer)return Promise.resolve(basketballCountdownBuffer);
+  if(basketballCountdownLoading)return basketballCountdownLoading;
+  const ctx=audioCtx();
+  if(!ctx)return Promise.resolve(null);
+  basketballCountdownLoading=fetch('./assets/basketball-crowd-countdown.mp3')
+    .then(response=>{if(!response.ok)throw new Error('Crowd countdown failed to load');return response.arrayBuffer();})
+    .then(bytes=>new Promise((resolve,reject)=>ctx.decodeAudioData(bytes,resolve,reject)))
+    .then(buffer=>{basketballCountdownBuffer=buffer;return buffer;})
+    .catch(()=>null);
+  return basketballCountdownLoading;
+}
+function basketballCountdownElement(){return document.getElementById('basketballCountdownAudio');}
+function primeBasketballCountdownAudio(){
+  const media=basketballCountdownElement();
+  if(media&&!media.dataset.unlocked&&!media.dataset.unlocking){
+    media.dataset.unlocking='true';
+    media.muted=true;
+    const unlock=media.play();
+    if(unlock?.then)unlock.then(()=>{
+      media.pause();
+      media.currentTime=5.45;
+      media.muted=false;
+      media.dataset.unlocked='true';
+      delete media.dataset.unlocking;
+    }).catch(()=>{
+      media.muted=false;
+      delete media.dataset.unlocking;
+    });
+  }
+  audioCtx();
+  loadBasketballCountdownAudio();
+}
+async function playBasketballCrowdCountdown(){
+  basketballCountdownPlaybackStarted=true;
+  const media=basketballCountdownElement();
+  if(media){
+    try{
+      media.pause();
+      media.currentTime=5.45;
+      media.muted=false;
+      media.volume=1;
+      await media.play();
+      if(!basketballCountdownPlaybackStarted){media.pause();return;}
+      document.getElementById('basketballCourt')?.classList.add('countdown-playing');
+      media.onended=()=>document.getElementById('basketballCourt')?.classList.remove('countdown-playing');
+      return;
+    }catch(e){}
+  }
+  const ctx=audioCtx();
+  const buffer=await loadBasketballCountdownAudio();
+  if(!ctx||!buffer||!basketballCountdownPlaybackStarted)return;
+  if(ctx.state==='suspended'){
+    try{await ctx.resume();}catch(e){}
+  }
+  try{basketballCountdownSource?.stop();}catch(e){}
+  const source=ctx.createBufferSource();
+  const gain=ctx.createGain();
+  source.buffer=buffer;gain.gain.value=.88;
+  source.connect(gain);gain.connect(ctx.destination);
+  basketballCountdownSource=source;
+  document.getElementById('basketballCourt')?.classList.add('countdown-playing');
+  source.onended=()=>{
+    if(basketballCountdownSource===source)basketballCountdownSource=null;
+    document.getElementById('basketballCourt')?.classList.remove('countdown-playing');
+  };
+  source.start(ctx.currentTime,5.45);
+}
+function hideBasketballGameOver(){
+  document.getElementById('basketballGameOver')?.classList.remove('open');
+}
+function showBasketballGameOver(){
+  saveBasketballHighScore();
+  const popup=document.getElementById('basketballGameOver');
+  const finalScore=document.getElementById('basketballFinalScore');
+  const finalHigh=document.getElementById('basketballFinalHighScore');
+  if(finalScore)finalScore.textContent=String(basketballScore);
+  if(finalHigh)finalHigh.textContent=String(basketballHighScore);
+  popup?.classList.add('open');
+  requestAnimationFrame(()=>document.getElementById('basketballGameOverOk')?.focus());
+}
+function closeBasketballGameOver(){
+  hideBasketballGameOver();
+  resetBasketball();
+  requestAnimationFrame(()=>document.getElementById('basketballBall')?.focus());
+}
+function stopBasketballClock(){
+  clearInterval(basketballClockTimer);
+  basketballClockTimer=null;
+  basketballClockRunning=false;
+}
+function expireBasketballClock(){
+  stopBasketballClock();
+  basketballTimeRemaining=0;
+  basketballExpired=true;
+  basketballDragPointer=null;
+  document.getElementById('basketballCourt')?.classList.add('expired');
+  renderBasketballScore();
+  if(!basketballBusy)resetBasketballBall(true);
+  showBasketballGameOver();
+}
+function updateBasketballClock(){
+  if(!basketballClockRunning)return;
+  const remaining=Math.max(0,Math.ceil((basketballClockEnd-Date.now())/1000));
+  if(remaining!==basketballTimeRemaining){
+    basketballTimeRemaining=remaining;
+    renderBasketballScore();
+    if(remaining===5)playBasketballCrowdCountdown();
+  }
+  if(remaining<=0)expireBasketballClock();
+}
+function startBasketballClock(){
+  if(basketballClockRunning||basketballExpired)return;
+  basketballClockRunning=true;
+  basketballClockEnd=Date.now()+BASKETBALL_GAME_DURATION_MS;
+  basketballTimeRemaining=60;
+  renderBasketballScore();
+  basketballClockTimer=setInterval(updateBasketballClock,200);
+}
+function resetBasketballBall(animate=true){
+  const ball=document.getElementById('basketballBall');
+  if(!ball)return;
+  basketballAnimation?.cancel();basketballAnimation=null;
+  ball.classList.remove('dragging','shooting');
+  ball.style.transition=animate?'transform .24s ease-out, opacity .18s':'none';
+  ball.style.transform='translate(0px, 0px) rotate(0deg) scale(1)';
+  ball.style.opacity='1';
+  basketballDragX=0;basketballDragY=0;
+}
+function abortBasketball(){
+  basketballRunId+=1;
+  clearBasketballTimers();
+  stopBasketballClock();
+  basketballAnimation?.cancel();basketballAnimation=null;
+  basketballBusy=false;
+  basketballDragPointer=null;
+  hideBasketballGameOver();
+  basketballCountdownPlaybackStarted=false;
+  const countdownMedia=basketballCountdownElement();
+  if(countdownMedia){
+    countdownMedia.pause();
+    countdownMedia.currentTime=5.45;
+    countdownMedia.onended=null;
+  }
+  try{basketballCountdownSource?.stop();}catch(e){}
+  basketballCountdownSource=null;
+  document.getElementById('basketballCourt')?.classList.remove('countdown-playing');
+  document.getElementById('basketballCourt')?.classList.remove('expired');
+  document.getElementById('basketballHoop')?.classList.remove('scored');
+  resetBasketballBall(false);
+}
+function openBasketball(){showScreen('basketballScreen');resetBasketball();}
+function resetBasketball(){
+  abortBasketball();
+  basketballScore=0;
+  basketballTimeRemaining=60;
+  basketballExpired=false;
+  renderBasketballScore();
+}
+function startBasketballDrag(event){
+  if(basketballBusy||basketballExpired||event.button>0)return;
+  event.preventDefault();
+  audioCtx();
+  primeBasketballCountdownAudio();
+  const ball=event.currentTarget;
+  basketballDragPointer=event.pointerId;
+  basketballDragStartX=event.clientX;basketballDragStartY=event.clientY;
+  basketballDragX=0;basketballDragY=0;
+  ball.setPointerCapture?.(event.pointerId);
+  ball.style.transition='none';
+  ball.classList.add('dragging');
+}
+function moveBasketballDrag(event){
+  if(event.pointerId!==basketballDragPointer)return;
+  event.preventDefault();
+  const court=document.getElementById('basketballCourt');
+  const ball=document.getElementById('basketballBall');
+  if(!court||!ball)return;
+  basketballDragX=Math.max(-court.clientWidth*.36,Math.min(court.clientWidth*.36,event.clientX-basketballDragStartX));
+  basketballDragY=Math.max(-court.clientHeight*.46,Math.min(24,event.clientY-basketballDragStartY));
+  ball.style.transform=`translate(${basketballDragX}px, ${basketballDragY}px) rotate(${basketballDragX*.5}deg) scale(.96)`;
+}
+function finishBasketballDrag(event,cancelled=false){
+  if(event.pointerId!==basketballDragPointer)return;
+  const ball=document.getElementById('basketballBall');
+  basketballDragPointer=null;
+  try{ball?.releasePointerCapture?.(event.pointerId);}catch(e){}
+  ball?.classList.remove('dragging');
+  if(cancelled||basketballDragY>-48){resetBasketballBall(true);return;}
+  const court=document.getElementById('basketballCourt');
+  const aim=court?Math.max(-1.25,Math.min(1.25,basketballDragX/(court.clientWidth*.24))):0;
+  const power=court?Math.max(.38,Math.min(1,-basketballDragY/(court.clientHeight*.34))):.8;
+  launchBasketball(aim,power);
+}
+function endBasketballDrag(event){finishBasketballDrag(event,false);}
+function cancelBasketballDrag(event){finishBasketballDrag(event,true);}
+function lostBasketballDrag(event){if(event.pointerId===basketballDragPointer)finishBasketballDrag(event,false);}
+function basketballBallKey(event){if(!['Enter',' '].includes(event.key))return;event.preventDefault();audioCtx();primeBasketballCountdownAudio();if(!basketballBusy&&!basketballExpired)launchBasketball(0,.82);}
+function playBasketballSwish(){
+  const ctx=audioCtx();
+  if(!ctx)return;
+  const duration=.42;
+  const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate);
+  const samples=buffer.getChannelData(0);
+  for(let index=0;index<samples.length;index++){
+    const progress=index/samples.length;
+    const envelope=Math.sin(Math.PI*progress)**1.35;
+    samples[index]=(Math.random()*2-1)*envelope;
+  }
+  const source=ctx.createBufferSource();
+  const filter=ctx.createBiquadFilter();
+  const gain=ctx.createGain();
+  const now=ctx.currentTime;
+  source.buffer=buffer;
+  filter.type='bandpass';
+  filter.Q.value=.7;
+  filter.frequency.setValueAtTime(2600,now);
+  filter.frequency.exponentialRampToValueAtTime(850,now+duration);
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(.2,now+.035);
+  gain.gain.exponentialRampToValueAtTime(.055,now+.22);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+  source.start(now);source.stop(now+duration);
+}
+function playBasketballMiss(){tone(150,.09,'triangle',.055);tone(105,.12,'triangle',.045,.08);}
+function launchBasketball(aim,power){
+  if(basketballBusy||basketballExpired)return;
+  const court=document.getElementById('basketballCourt');
+  const ball=document.getElementById('basketballBall');
+  const rim=document.querySelector('#basketballHoop .basketball-rim');
+  if(!court||!ball||!rim)return;
+  basketballBusy=true;
+  startBasketballClock();
+  tone(120,.055,'triangle',.035);
+
+  const ballRect=ball.getBoundingClientRect();
+  const rimRect=rim.getBoundingClientRect();
+  const baseX=ballRect.left+ballRect.width/2-basketballDragX;
+  const baseY=ballRect.top+ballRect.height/2-basketballDragY;
+  const made=Math.abs(aim)<=.33;
+  const rimOffset=made?aim*rimRect.width*.2:aim*rimRect.width*1.05;
+  const targetX=rimRect.left+rimRect.width/2-baseX+rimOffset;
+  const targetY=rimRect.top+rimRect.height/2-baseY;
+  const apexY=targetY-court.clientHeight*(.11+.08*power);
+  const duration=Math.round(940-power*170);
+  const spin=aim*260+620;
+  const startTransform=`translate(${basketballDragX}px, ${basketballDragY}px) rotate(${basketballDragX*.5}deg) scale(.96)`;
+  let frames;
+  if(made){
+    frames=[
+      {offset:0,transform:startTransform,opacity:1},
+      {offset:.48,transform:`translate(${targetX*.52}px, ${apexY}px) rotate(${spin*.52}deg) scale(.72)`,opacity:1},
+      {offset:.72,transform:`translate(${targetX}px, ${targetY}px) rotate(${spin}deg) scale(.58)`,opacity:1},
+      {offset:.84,transform:`translate(${targetX}px, ${targetY+88}px) rotate(${spin+170}deg) scale(.53)`,opacity:1},
+      {offset:1,transform:`translate(${targetX+aim*28}px, ${targetY+court.clientHeight*.58}px) rotate(${spin+500}deg) scale(.72)`,opacity:0}
+    ];
+  }else{
+    const direction=aim<0?-1:1;
+    frames=[
+      {offset:0,transform:startTransform,opacity:1},
+      {offset:.5,transform:`translate(${targetX*.54}px, ${apexY}px) rotate(${spin*.55}deg) scale(.73)`,opacity:1},
+      {offset:.72,transform:`translate(${targetX}px, ${targetY}px) rotate(${spin}deg) scale(.6)`,opacity:1},
+      {offset:1,transform:`translate(${targetX+direction*150}px, ${targetY+court.clientHeight*.62}px) rotate(${spin+540}deg) scale(.82)`,opacity:0}
+    ];
+  }
+  ball.classList.remove('dragging');
+  ball.classList.add('shooting');
+  ball.style.transition='none';
+  basketballAnimation=ball.animate(frames,{duration,easing:'cubic-bezier(.22,.55,.3,1)',fill:'forwards'});
+  basketballLater(()=>{
+    if(made&&!basketballExpired){
+      basketballScore+=2;
+      saveBasketballHighScore();
+      renderBasketballScore();
+      const hoop=document.getElementById('basketballHoop');
+      hoop?.classList.remove('scored');
+      void hoop?.offsetWidth;
+      hoop?.classList.add('scored');
+      playBasketballSwish();
+    }else playBasketballMiss();
+  },duration*.72);
+  basketballLater(()=>{
+    basketballBusy=false;
+    document.getElementById('basketballHoop')?.classList.remove('scored');
+    resetBasketballBall(false);
+  },duration+130);
+}
+
 // Security alarm keypad
 let alarmDigits='';
 let alarmAcceptTimer=null;
@@ -2074,7 +2408,8 @@ document.addEventListener('keydown',ev=>{
   const wheelResult=document.getElementById('wheelResultPopup');
   const plinkoGameOver=document.getElementById('plinkoGameOver');
   const raceWinner=document.getElementById('raceWinnerPopup');
-  const dialog=[bottle,keypad,wheelResult,plinkoGameOver,raceWinner].find(el=>el?.classList.contains('open'));
+  const basketballGameOver=document.getElementById('basketballGameOver');
+  const dialog=[bottle,keypad,wheelResult,plinkoGameOver,raceWinner,basketballGameOver].find(el=>el?.classList.contains('open'));
   if(!dialog)return;
   if(ev.key==='Escape'){
     ev.preventDefault();
@@ -2082,6 +2417,7 @@ document.addEventListener('keydown',ev=>{
     else if(dialog===keypad)closeKeypad();
     else if(dialog===wheelResult)closeWheelResult();
     else if(dialog===raceWinner)closeRaceWinner();
+    else if(dialog===basketballGameOver)closeBasketballGameOver();
     else playPlinkoAgain();
   }else if(ev.key==='Tab'){
     trapDialogFocus(ev,dialog);

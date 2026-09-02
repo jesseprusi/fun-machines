@@ -1,4 +1,4 @@
-const APP_VERSION = '0.5.0-rocket.1';
+const APP_VERSION = '0.6.0-basketball.9';
 const IS_PREVIEW = new URL(self.registration.scope).pathname.includes('/rc/');
 const CACHE_PREFIX = IS_PREVIEW ? 'fm-preview-' : 'fun-machines-prod-';
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
@@ -6,8 +6,8 @@ const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css?v=0.5.0-rocket.1",
-  "./app.js?v=0.5.0-rocket.1",
+  "./styles.css?v=0.6.0-basketball.9",
+  "./app.js?v=0.6.0-basketball.9",
   "./manifest.webmanifest",
   "./assets/A1.png",
   "./assets/A2.png",
@@ -46,6 +46,8 @@ const PRECACHE_URLS = [
   "./assets/pepsi_machine.png",
   "./assets/Yodel.m4a",
   "./assets/bowling-strike.wav",
+  "./assets/basketball.png",
+  "./assets/basketball-crowd-countdown.mp3",
   "./assets/race/butterfly-karner-blue.jpg",
   "./assets/race/IMAGE_CREDITS.md",
   "./assets/race/butterfly-monarch.jpg",

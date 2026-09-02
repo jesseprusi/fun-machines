@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Fun Machines">
   <meta name="application-name" content="Fun Machines">
-  <meta name="fun-machines-version" content="0.5.0">
+  <meta name="fun-machines-version" content="0.6.0">
   <title>Fun Machines</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0-rocket.1">
+  <link rel="stylesheet" href="./styles.css?v=0.6.0-basketball.9">
 </head>
 <body>
 <section id="mainScreen" class="screen active">
@@ -141,6 +141,17 @@
         </div>
       </div>
     </button>
+    <button class="card-btn" onclick="openBasketball()">
+      <div class="card-title">Basketball</div>
+      <div class="card-asset basketball-card-asset" aria-hidden="true">
+        <div class="basketball-card-court">
+          <span class="basketball-card-board"></span>
+          <span class="basketball-card-rim"></span>
+          <span class="basketball-card-net"></span>
+          <span class="basketball-card-ball"></span>
+        </div>
+      </div>
+    </button>
   </div>
 </section>
 
@@ -168,6 +179,34 @@
       </div>
     </div>
     <button id="bowlingRestartButton" class="bowling-restart-btn" type="button" aria-label="Restart" title="Restart" onclick="newBowlingGame()" hidden>↻</button>
+  </div>
+</section>
+
+<section id="basketballScreen" class="screen">
+  <div class="topbar basketball-topbar">
+    <button class="icon-btn" type="button" aria-label="Back to activities" onclick="showScreen('mainScreen')">←</button>
+    <h1 class="title">Basketball</h1>
+    <button class="basketball-reset-btn" type="button" aria-label="Reset basketball game" title="Reset game" onclick="resetBasketball()">↻</button>
+  </div>
+  <div class="basketball-page">
+    <div class="basketball-scoreboard" aria-label="Basketball score and time remaining">
+      <div><span id="basketballScore">0</span><small>SCORE</small></div>
+      <div><span id="basketballHighScore">0</span><small>HIGH SCORE</small></div>
+      <div class="basketball-clock"><span id="basketballTime">60</span><small>TIME</small></div>
+    </div>
+    <div id="basketballCourt" class="basketball-court">
+      <audio id="basketballCountdownAudio" src="./assets/basketball-crowd-countdown.mp3" preload="auto" hidden></audio>
+      <div class="basketball-crowd" aria-hidden="true"></div>
+      <div id="basketballHoop" class="basketball-hoop" aria-hidden="true">
+        <div class="basketball-backboard"></div>
+        <div class="basketball-rim"></div>
+        <div class="basketball-net"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="basketball-three-point" aria-hidden="true"></div>
+      <div class="basketball-key" aria-hidden="true"><span></span></div>
+      <div class="basketball-restricted-area" aria-hidden="true"></div>
+      <button id="basketballBall" class="basketball-ball" type="button" aria-label="Basketball. Drag toward the hoop to shoot, or press Enter for a straight shot." onpointerdown="startBasketballDrag(event)" onpointermove="moveBasketballDrag(event)" onpointerup="endBasketballDrag(event)" onpointercancel="cancelBasketballDrag(event)" onlostpointercapture="lostBasketballDrag(event)" onkeydown="basketballBallKey(event)"></button>
+    </div>
   </div>
 </section>
 
@@ -416,6 +455,15 @@
   </div>
 </div>
 
+<div id="basketballGameOver" class="modal-backdrop basketball-game-over" role="dialog" aria-modal="true" aria-labelledby="basketballGameOverTitle">
+  <div class="basketball-game-over-panel">
+    <h2 id="basketballGameOverTitle">Time's Up!</h2>
+    <div class="basketball-final-score">Final Score <strong id="basketballFinalScore">0</strong></div>
+    <div class="basketball-final-high">High Score: <strong id="basketballFinalHighScore">0</strong></div>
+    <button id="basketballGameOverOk" class="basketball-game-over-ok" type="button" onclick="closeBasketballGameOver()">OK</button>
+  </div>
+</div>
+
 <div id="wheelResultPopup" class="wheel-result-backdrop" role="dialog" aria-modal="true" aria-labelledby="wheelResultText" onclick="closeWheelResult()">
   <div class="wheel-result-panel" onclick="event.stopPropagation()">
     <div class="wheel-result-preview-wrap">
@@ -471,6 +519,6 @@
     <button id="bottlePopupCloseButton" class="panel-btn" style="min-width:140px" type="button" onclick="closeBottlePopup()">Close</button>
   </div>
 </div>
-<script src="./app.js?v=0.5.0-rocket.1"></script>
+<script src="./app.js?v=0.6.0-basketball.9"></script>
 </body>
 </html>

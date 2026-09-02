@@ -1431,3 +1431,60 @@ button:focus-visible,[role="button"]:focus-visible{outline:4px solid #1769aa;out
   .bowling-frame-number{font-size:10px}.bowling-frame-rolls span{font-size:14px}.bowling-frame-score{font-size:18px}
   .bowling-score-footer{min-height:34px}.bowling-lane{max-height:420px}.bowling-ball{width:58px;height:58px;left:calc(50% - 29px)}
 }
+
+/* Basketball */
+.basketball-card-asset{display:grid;place-items:center;min-height:0;}
+.basketball-card-court{position:relative;width:min(215px,90%);height:min(158px,100%);min-height:105px;overflow:hidden;border:5px solid #9a531d;border-radius:12px;background:linear-gradient(#2774b8 0 38%,#d98a3d 38% 100%);box-shadow:0 9px 16px rgba(0,0,0,.22),inset 0 -10px 0 rgba(113,53,14,.16);}
+.basketball-card-court::before{content:"";position:absolute;left:8px;right:8px;top:68px;bottom:-8px;border:4px solid rgba(255,255,255,.75);border-top:0;border-radius:0 0 50% 50%/0 0 78% 78%;}
+.basketball-card-board{position:absolute;z-index:2;left:50%;top:18px;width:70px;height:45px;transform:translateX(-50%);border:4px solid #eef8ff;background:rgba(222,240,251,.75);box-shadow:0 3px 6px rgba(0,0,0,.25);}
+.basketball-card-board::after{content:"";position:absolute;left:50%;bottom:4px;width:27px;height:19px;transform:translateX(-50%);border:3px solid #fff;}
+.basketball-card-rim{position:absolute;z-index:4;left:50%;top:58px;width:49px;height:10px;transform:translateX(-50%);border:5px solid #e54b18;border-radius:50%;}
+.basketball-card-net{position:absolute;z-index:3;left:50%;top:66px;width:37px;height:31px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,75% 100%,25% 100%);background:repeating-linear-gradient(72deg,transparent 0 6px,rgba(255,255,255,.9) 6px 8px),repeating-linear-gradient(-72deg,transparent 0 6px,rgba(255,255,255,.85) 6px 8px);}
+.basketball-card-ball{position:absolute;z-index:5;left:50%;bottom:10px;width:54px;height:54px;transform:translateX(-50%);background:url('./assets/basketball.png') center/contain no-repeat;filter:drop-shadow(0 6px 5px rgba(0,0,0,.38));}
+
+.basketball-topbar{margin-bottom:8px;}
+.basketball-reset-btn{width:54px;height:54px;padding:0;border:0;border-radius:50%;background:#28a745;color:#fff;box-shadow:0 5px 0 #176d2d,0 7px 12px rgba(0,0,0,.18);font:1000 34px/1 Arial,sans-serif;cursor:pointer;}
+.basketball-reset-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #176d2d,0 4px 7px rgba(0,0,0,.16);}
+.basketball-page{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:0 4px 8px;}
+.basketball-scoreboard{position:absolute;z-index:20;top:12px;left:18px;display:flex;flex-direction:column;gap:8px;padding:8px;border:4px solid #ccd5dc;border-radius:14px;background:#17202a;box-shadow:0 8px 16px rgba(0,0,0,.3);pointer-events:none;}
+.basketball-scoreboard>div{min-width:112px;padding:8px 12px;border-radius:8px;background:#090d10;color:#ffcf45;text-align:center;box-shadow:inset 0 0 8px rgba(0,0,0,.9);}
+.basketball-scoreboard span{display:block;font:1000 44px/.95 ui-monospace,SFMono-Regular,Consolas,monospace;text-shadow:0 0 8px rgba(255,198,46,.6);}
+.basketball-scoreboard small{display:block;margin-top:6px;color:#e8f0f5;font-size:10px;font-weight:900;letter-spacing:1.2px;white-space:nowrap;}
+.basketball-scoreboard .basketball-clock span{color:#ff6262;}
+.basketball-scoreboard .basketball-clock.urgent span{animation:basketball-clock-pulse .65s infinite alternate;}
+@keyframes basketball-clock-pulse{to{color:#fff;text-shadow:0 0 12px #ff3030;}}
+.basketball-game-over{z-index:1100;background:rgba(8,18,29,.68);}
+.basketball-game-over-panel{width:min(470px,92vw);padding:30px;border:7px solid #f0a542;border-radius:30px;background:linear-gradient(155deg,#fff8df,#fff 55%,#f4e6c4);text-align:center;box-shadow:0 24px 65px rgba(0,0,0,.42);animation:basketball-game-over-pop .42s cubic-bezier(.2,.85,.25,1.2);}
+.basketball-game-over-panel h2{margin:0 0 14px;color:#b83b19;font-size:clamp(34px,6vw,52px);line-height:1;}
+.basketball-final-score{color:#173149;font-size:24px;font-weight:900;}
+.basketball-final-score strong{display:block;margin:8px 0 12px;color:#e36b1f;font:1000 clamp(62px,12vw,92px)/.9 ui-monospace,SFMono-Regular,Consolas,monospace;text-shadow:0 4px 0 #a83b0e;}
+.basketball-final-high{margin-bottom:24px;color:#29465f;font-size:22px;font-weight:900;}
+.basketball-game-over-ok{min-width:180px;min-height:68px;border:4px solid #128138;border-radius:20px;background:linear-gradient(#42c766,#20a447);color:#fff;box-shadow:0 7px 0 #116c31,0 11px 16px rgba(0,0,0,.2);font-size:28px;font-weight:1000;cursor:pointer;}
+.basketball-game-over-ok:active{transform:translateY(5px);box-shadow:0 2px 0 #116c31,0 5px 8px rgba(0,0,0,.18);}
+@keyframes basketball-game-over-pop{from{opacity:0;transform:scale(.68)}to{opacity:1;transform:scale(1)}}
+.basketball-court{position:relative;isolation:isolate;width:min(720px,96vw);height:100%;min-height:450px;max-height:650px;overflow:hidden;border:8px solid #753a14;border-radius:18px;background:linear-gradient(#3184c2 0 26%,#ad5125 26% 28%,#e9a455 28% 100%);box-shadow:0 18px 30px rgba(27,45,59,.32),inset 0 -18px 0 rgba(127,58,20,.14);touch-action:none;}
+.basketball-court::before{content:"";position:absolute;z-index:1;left:0;right:0;top:28%;height:7px;background:rgba(255,247,218,.92);box-shadow:0 2px 0 rgba(126,61,20,.15);pointer-events:none;}
+.basketball-crowd{position:absolute;z-index:0;inset:0 0 72%;background:radial-gradient(circle at 5% 48%,#f4d35e 0 4px,transparent 5px),radial-gradient(circle at 17% 25%,#ee6c4d 0 5px,transparent 6px),radial-gradient(circle at 30% 62%,#f7f7ff 0 4px,transparent 5px),radial-gradient(circle at 43% 35%,#293241 0 5px,transparent 6px),radial-gradient(circle at 58% 64%,#f4d35e 0 4px,transparent 5px),radial-gradient(circle at 72% 30%,#ee6c4d 0 5px,transparent 6px),radial-gradient(circle at 88% 58%,#f7f7ff 0 4px,transparent 5px),linear-gradient(#17324f,#28577b);background-size:90px 50px,105px 54px,85px 46px,112px 57px,92px 50px,108px 55px,88px 50px,auto;box-shadow:inset 0 -8px 0 rgba(10,28,43,.4);}
+.basketball-three-point{position:absolute;z-index:2;left:6%;right:6%;top:28%;height:64%;border:7px solid rgba(255,247,218,.92);border-top:0;border-radius:0 0 50% 50%/0 0 78% 78%;pointer-events:none;}
+.basketball-key{position:absolute;z-index:3;left:50%;top:28%;width:250px;height:43%;transform:translateX(-50%);border:7px solid rgba(255,247,218,.92);border-top:0;background:rgba(182,71,42,.18);pointer-events:none;}
+.basketball-key span{position:absolute;left:50%;bottom:0;width:225px;height:132px;transform:translate(-50%,50%);border:7px solid rgba(255,247,218,.92);border-radius:50%;}
+.basketball-restricted-area{position:absolute;z-index:4;left:50%;top:28%;width:150px;height:82px;transform:translateX(-50%);border:7px solid rgba(255,247,218,.92);border-top:0;border-radius:0 0 50% 50%;pointer-events:none;}
+.basketball-hoop{position:absolute;z-index:8;left:50%;top:8%;width:188px;height:178px;transform:translateX(-50%);pointer-events:none;}
+.basketball-backboard{position:absolute;left:50%;top:0;width:178px;height:105px;transform:translateX(-50%);border:8px solid #f7fbff;border-radius:4px;background:linear-gradient(135deg,rgba(217,241,251,.86),rgba(255,255,255,.64));box-shadow:0 8px 12px rgba(0,0,0,.25);}
+.basketball-backboard::before{content:"";position:absolute;left:50%;bottom:9px;width:68px;height:48px;transform:translateX(-50%);border:6px solid #f7fbff;}
+.basketball-rim{position:absolute;z-index:5;left:50%;top:93px;width:112px;height:22px;transform:translateX(-50%);border:8px solid #e84916;border-radius:50%;background:transparent;box-shadow:0 4px 3px rgba(0,0,0,.25);}
+.basketball-rim::after{content:"";position:absolute;left:50%;top:3px;width:16px;height:8px;transform:translateX(-50%);border-radius:50%;background:#8c260c;}
+.basketball-net{position:absolute;z-index:3;left:50%;top:108px;width:88px;height:68px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);background:repeating-linear-gradient(72deg,transparent 0 12px,rgba(255,255,255,.95) 12px 15px),repeating-linear-gradient(-72deg,transparent 0 12px,rgba(255,255,255,.9) 12px 15px);transform-origin:50% 0;}
+.basketball-hoop.scored .basketball-net{animation:basketball-net-swish .45s ease-in-out;}
+@keyframes basketball-net-swish{35%{transform:translateX(-50%) skewX(10deg) scaleY(1.17)}70%{transform:translateX(-50%) skewX(-6deg) scaleY(.93)}}
+.basketball-ball{position:absolute;z-index:12;left:calc(50% - 42px);bottom:35px;width:84px;height:84px;padding:0;border:0;border-radius:50%;background:transparent url('./assets/basketball.png') center/contain no-repeat;filter:drop-shadow(0 13px 8px rgba(0,0,0,.42)) saturate(1.04);cursor:grab;touch-action:none;will-change:transform,opacity;}
+.basketball-ball.dragging{cursor:grabbing;filter:drop-shadow(0 15px 9px rgba(0,0,0,.34)) drop-shadow(0 0 5px rgba(255,224,72,.9)) saturate(1.08);}
+.basketball-ball:focus-visible{outline:6px solid #ffe04d;outline-offset:5px;}
+.basketball-ball.shooting{pointer-events:none;}
+.basketball-court.expired .basketball-ball{opacity:.4!important;cursor:default;filter:grayscale(.35);}
+@media(max-height:650px) and (min-width:701px){
+  .basketball-court{min-height:360px;max-height:500px;width:min(650px,92vw)}
+  .basketball-hoop{top:4%;transform:translateX(-50%) scale(.82);transform-origin:50% 0}
+  .basketball-ball{width:70px;height:70px;left:calc(50% - 35px);bottom:24px}
+  .basketball-scoreboard>div{min-width:96px;padding:7px 9px}.basketball-scoreboard span{font-size:38px}
+}
